@@ -1,0 +1,2564 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Nissan Skyline GT-R R34 (2002) - Motore Completo RB26DETT 3D</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Inter', sans-serif;
+      background-color: #090c12;
+      color: #f1f5f9;
+      user-select: none;
+    }
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: grab;
+    }
+    #canvas-container:active {
+      cursor: grabbing;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      background: rgba(148, 163, 184, 0.25);
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #38bdf8;
+      border: 2px solid #0f172a;
+      cursor: pointer;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.6);
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.18);
+    }
+    .glass-panel {
+      background: rgba(13, 19, 33, 0.80);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+    }
+    .pedal-active-gas {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.35), rgba(56, 189, 248, 0.35)) !important;
+      border-color: rgba(52, 211, 153, 0.85) !important;
+      transform: translateY(2px) scale(0.98);
+      box-shadow: 0 0 20px rgba(16, 185, 129, 0.35);
+    }
+    .pedal-active-brake {
+      background: linear-gradient(135deg, rgba(244, 63, 94, 0.35), rgba(245, 158, 11, 0.30)) !important;
+      border-color: rgba(251, 113, 133, 0.85) !important;
+      transform: translateY(2px) scale(0.98);
+      box-shadow: 0 0 20px rgba(244, 63, 94, 0.35);
+    }
+    ::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.3);
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Viewport 3D WebGL -->
+  <div id="canvas-container"></div>
+
+  <!-- Barra Superiore: Titolo & Telemetria Motore in Tempo Reale -->
+  <header class="fixed top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+    <div class="glass-panel rounded-2xl px-4 py-2.5 pointer-events-auto flex items-center gap-3">
+      <div class="w-2.5 h-9 rounded-full bg-gradient-to-b from-rose-500 via-sky-400 to-blue-600 shadow-[0_0_14px_rgba(56,189,248,0.55)]"></div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-white">SKYLINE GT-R R34 (2002)</h1>
+          <span class="mono text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-400/35">RB26DETT 2.6L</span>
+        </div>
+        <p class="text-[11px] sm:text-xs text-slate-400">6 Cilindri in Linea • 24V Twin-Cam • Twin-Turbo Garrett M24</p>
+      </div>
+    </div>
+
+    <!-- Telemetria Motore Live + Audio + Toggle Pannello -->
+    <div class="flex items-center gap-2 pointer-events-auto">
+      <div class="glass-panel rounded-2xl px-3.5 py-2 hidden md:flex items-center gap-4">
+        <div>
+          <div class="text-[9px] uppercase tracking-wider text-slate-400">Regime Motore</div>
+          <div id="rpm-readout" class="mono text-sm font-bold text-sky-400">950 RPM</div>
+        </div>
+        <div class="h-6 w-px bg-slate-700/80"></div>
+        <div>
+          <div class="text-[9px] uppercase tracking-wider text-slate-400">Aspirazione / Boost</div>
+          <div id="boost-readout" class="mono text-sm font-bold text-emerald-400">-0.62 bar</div>
+        </div>
+        <div class="h-6 w-px bg-slate-700/80"></div>
+        <div>
+          <div class="text-[9px] uppercase tracking-wider text-slate-400">Temp. Scarico</div>
+          <div id="egt-readout" class="mono text-sm font-bold text-amber-400">330 °C</div>
+        </div>
+        <div class="h-6 w-px bg-slate-700/80"></div>
+        <div>
+          <div class="text-[9px] uppercase tracking-wider text-slate-400">Condizione</div>
+          <div id="state-badge" class="mono text-[11px] font-bold px-2 py-0.5 rounded-md bg-slate-800 text-slate-300 border border-slate-700">MINIMO</div>
+        </div>
+      </div>
+
+      <button id="btn-audio-toggle" class="glass-panel hover:bg-slate-800/90 active:scale-95 transition rounded-2xl px-3.5 py-2.5 text-xs font-semibold text-slate-200 flex items-center gap-2 border border-slate-700/80">
+        <svg id="audio-icon" class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path>
+        </svg>
+        <span id="audio-toggle-label">Suono: OFF</span>
+      </button>
+
+      <button id="toggle-panel-btn" class="glass-panel hover:bg-slate-800/90 active:scale-95 transition rounded-2xl px-3.5 py-2.5 text-xs font-semibold text-slate-200 flex items-center gap-2">
+        <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path>
+        </svg>
+        <span class="hidden sm:inline">Controlli</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Scheda Ispezione Componente Selezionato (in basso a sinistra) -->
+  <div id="inspector-card" class="hidden lg:block fixed bottom-3 left-3 z-20 glass-panel rounded-2xl p-3.5 max-w-xs transition-all duration-300 pointer-events-auto">
+    <div class="flex items-start justify-between gap-2">
+      <div>
+        <span id="part-tag" class="mono text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-md bg-sky-500/20 text-sky-300 border border-sky-400/30">Propulsore Completo</span>
+        <h2 id="part-title" class="text-sm font-bold text-white mt-1.5">Motore Nissan RB26DETT</h2>
+      </div>
+      <button id="reset-selection-btn" class="text-slate-400 hover:text-white p-1 rounded-lg text-xs" title="Reset">✕</button>
+    </div>
+    <p id="part-desc" class="text-xs text-slate-300 mt-1.5 leading-relaxed">
+      Premi <strong class="text-emerald-400">[W]</strong> o <strong class="text-emerald-400">[↑]</strong> per accelerare, <strong class="text-amber-300">[Spazio]</strong> per un colpo di gas con flutter BOV, e <strong class="text-rose-400">[S]</strong> o <strong class="text-rose-400">[↓]</strong> per il freno motore. Clicca su qualsiasi organo meccanico per i dettagli.
+    </p>
+    <div id="part-specs" class="mono text-[11px] text-slate-400 mt-2 pt-2 border-t border-slate-700/60 flex flex-wrap gap-x-3 gap-y-1">
+      <span>Cilindrata: 2,568 cc</span>
+      <span>Ordine: 1-5-3-6-2-4</span>
+    </div>
+  </div>
+
+  <!-- Console Pedali e Comandi Tastiera in Basso al Centro -->
+  <div class="fixed bottom-3 left-1/2 -translate-x-1/2 z-20 w-[94%] max-w-xl glass-panel rounded-2xl p-3 pointer-events-auto">
+    <!-- Barra RPM & Posizione Farfalla -->
+    <div class="flex items-center justify-between gap-3 mb-2">
+      <div class="flex items-center gap-2">
+        <span class="mono text-[11px] font-bold text-slate-300">RPM</span>
+        <span id="rpm-mobile-readout" class="mono text-xs font-bold text-sky-400">950</span>
+        <span class="text-slate-600">•</span>
+        <span id="boost-mobile-readout" class="mono text-xs font-bold text-emerald-400">-0.62 bar</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="text-[10px] uppercase tracking-wider text-slate-400">Farfalla ITB:</span>
+        <span id="throttle-pct-readout" class="mono text-xs font-bold text-amber-300">0%</span>
+        <span id="state-badge-mobile" class="md:hidden mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">MINIMO</span>
+      </div>
+    </div>
+
+    <!-- Barra Progresso Girante / Contagiri (da 950 a 8200 RPM) -->
+    <div class="w-full h-2 bg-slate-900 rounded-full overflow-hidden border border-slate-800 mb-2.5 flex">
+      <div id="rpm-bar-fill" class="h-full bg-gradient-to-r from-sky-400 via-emerald-400 to-rose-500 transition-all duration-75" style="width: 6%;"></div>
+    </div>
+
+    <!-- Pedali Interattivi (Tastiera + Mouse/Touch) -->
+    <div class="grid grid-cols-3 gap-2">
+      <button id="pedal-decel" class="py-2.5 px-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-center transition flex flex-col items-center justify-center">
+        <span class="text-xs font-bold text-rose-400">DECELERA</span>
+        <span class="mono text-[10px] text-slate-400 mt-0.5">Tasto [S] / [↓]</span>
+      </button>
+
+      <button id="pedal-blip" class="py-2.5 px-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-center transition flex flex-col items-center justify-center">
+        <span class="text-xs font-bold text-amber-300">COLPO DI GAS</span>
+        <span class="mono text-[10px] text-slate-400 mt-0.5">Tasto [SPAZIO]</span>
+      </button>
+
+      <button id="pedal-gas" class="py-2.5 px-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-center transition flex flex-col items-center justify-center">
+        <span class="text-xs font-bold text-emerald-400">ACCELERA (GAS)</span>
+        <span class="mono text-[10px] text-slate-400 mt-0.5">Tasto [W] / [↑]</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Pannello Controlli Tecnici Laterale -->
+  <aside id="controls-panel" class="fixed top-20 right-3 z-20 w-72 sm:w-80 max-h-[calc(100vh-11.5rem)] overflow-y-auto glass-panel rounded-2xl p-4 space-y-3.5 transition-all duration-300">
+    <!-- Viste Rapide Camera -->
+    <div>
+      <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Inquadratura Motore 3D</label>
+      <div class="grid grid-cols-3 gap-1.5">
+        <button data-view="iso" class="view-btn py-1.5 px-2 rounded-xl text-[11px] font-medium bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700/70 transition">3/4 Completo</button>
+        <button data-view="turbo" class="view-btn py-1.5 px-2 rounded-xl text-[11px] font-medium bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700/70 transition">Twin-Turbo</button>
+        <button data-view="intake" class="view-btn py-1.5 px-2 rounded-xl text-[11px] font-medium bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700/70 transition">6 Farfalle ITB</button>
+        <button data-view="timing" class="view-btn py-1.5 px-2 rounded-xl text-[11px] font-medium bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700/70 transition">Distribuzione</button>
+        <button data-view="pistons" class="view-btn py-1.5 px-2 rounded-xl text-[11px] font-medium bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700/70 transition">Pistoni 1-6</button>
+        <button data-view="exhaust" class="view-btn py-1.5 px-2 rounded-xl text-[11px] font-medium bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700/70 transition">Scarichi</button>
+      </div>
+    </div>
+
+    <!-- Gas Fisso (Cruise / Banco Prova) -->
+    <div>
+      <div class="flex justify-between items-center mb-1">
+        <label for="cruise-slider" class="text-xs font-medium text-slate-200">Gas Costante (Banco Prova)</label>
+        <span id="cruise-val" class="mono text-xs text-emerald-400">0%</span>
+      </div>
+      <input id="cruise-slider" type="range" min="0" max="100" value="0" />
+      <p class="text-[10px] text-slate-400 mt-1">Imposta un carico fisso o usa [W]/[S] per guidare liberamente.</p>
+    </div>
+
+    <!-- Slider Vista Esplosa -->
+    <div>
+      <div class="flex justify-between items-center mb-1">
+        <label for="explode-slider" class="text-xs font-medium text-slate-200">Vista Esplosa Componenti</label>
+        <span id="explode-val" class="mono text-xs text-sky-400">0%</span>
+      </div>
+      <input id="explode-slider" type="range" min="0" max="100" value="0" />
+    </div>
+
+    <!-- Toggle Modalità Raggi X & Accessori -->
+    <div class="grid grid-cols-2 gap-2 pt-1">
+      <button id="btn-xray" class="py-2 px-2.5 rounded-xl text-xs font-semibold bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700/80 transition flex items-center justify-center gap-1.5">
+        <span>Raggi X [X]</span>
+      </button>
+      <button id="btn-cutaway-plenum" class="py-2 px-2.5 rounded-xl text-xs font-semibold bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700/80 transition flex items-center justify-center gap-1.5">
+        <span>Apri Plenum</span>
+      </button>
+    </div>
+
+    <!-- Esportazione File 3D STL -->
+    <div class="pt-2 border-t border-slate-700/70">
+      <button id="btn-export-stl" class="w-full py-2.5 px-4 rounded-xl text-xs font-bold bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 active:scale-[0.99] text-white shadow-lg shadow-sky-500/20 transition flex items-center justify-center gap-2">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+        </svg>
+        <span>Scarica Motore RB26 (.STL)</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Toast Notifica -->
+  <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 glass-panel rounded-full px-4 py-2 text-xs font-medium text-white opacity-0 pointer-events-none transition-opacity duration-300 flex items-center gap-2">
+    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+    <span id="toast-msg">Operazione completata</span>
+  </div>
+
+  <script>
+    /**
+     * SIMULATORE 3D INTERATTIVO: MOTORE COMPLETO NISSAN SKYLINE GT-R R34 (2002) - RB26DETT
+     * Include:
+     * - Monoblocco 6 cilindri in linea in ghisa, coppa olio AWD ATTESA E-TS
+     * - Albero motore, 6 bielle e 6 pistoni interni animati (ordine di accensione 1-5-3-6-2-4)
+     * - Testata 24V DOHC con coperchi punterie RB26 e 6 bobine
+     * - Distribuzione anteriore con pulegge camme regolabili, cinghie, alternatore e ventola
+     * - 6 Corpi Farfallati Individuali (ITB) + Plenum di aspirazione in alluminio
+     * - Doppio Turbocompressore parallelo Garrett T28/M24 + collettori 3-in-1 + downpipe con fiammate in rilascio
+     * - Motore fisico e sonoro (Tone.js) controllabile da tastiera (W / S / Spazio)
+     */
+
+    let scene, camera, renderer;
+    let engineRoot, engineMountPivot, plenumMeshGroup;
+    let raycaster, pointer;
+
+    // Stato fisico del motore e dei controlli
+    const sim = {
+      rpm: 950,               // Giri motore: 950 RPM (minimo) -> 8,200 RPM (limitatore)
+      targetThrottle: 0,      // Input acceleratore (0.0 -> 1.0)
+      throttle: 0,            // Apertura farfalle ITB smorzata (0.0 -> 1.0)
+      cruiseThrottle: 0,      // Gas fisso impostato da slider
+      boostBar: -0.62,        // Pressione collettore: -0.65 bar (depressione) -> +1.25 bar (boost)
+      exhaustTemp: 330,       // Temperatura gas di scarico EGT (°C)
+      crankAngle: 0,          // Angolo rotazione albero motore (rad)
+      revLimiterCut: 0,       // Timer taglio accensione al limitatore
+      blipTimer: 0,           // Timer colpo di gas [Spazio]
+      popCooldown: 0,         // Intervallo scoppiettii in decelerazione
+      flameIntensity: 0,      // Intensità fiamme azzurro/arancio dagli scarichi
+      flamePulsePhase: 0,     // Fase oscillazione ad alta frequenza della fiamma
+      peakRpmHeld: 950,       // Picco RPM raggiunto prima del rilascio gas
+      peakBoostHeld: -0.62,   // Picco boost raggiunto prima del rilascio gas
+      wasAccelerating: false, // Flag accelerazione attiva per rilevare il rilascio
+      flutterTimer: 0,        // Timer evento sfiato "stutututu" al rilascio
+      drivingPhase: 'MINIMO', // 'MINIMO', 'ACCELERAZIONE', 'GAS COSTANTE', 'DECELERAZIONE', 'LIMITATORE'
+      xray: false,
+      plenumOpen: false,
+      explode: 0,
+      panelOpen: true
+    };
+
+    // Stato tasti premuti
+    const keys = {
+      gas: false,
+      decel: false
+    };
+
+    // Controlli camera orbitali
+    const camState = {
+      theta: 0.72,
+      phi: 1.06,
+      radius: 5.4,
+      target: new THREE.Vector3(-0.65, 0.1, 0),
+      targetGoal: new THREE.Vector3(-0.65, 0.1, 0),
+      thetaGoal: 0.72,
+      phiGoal: 1.06,
+      radiusGoal: 5.4,
+      isDragging: false,
+      prevX: 0,
+      prevY: 0,
+      pinchDist: 0
+    };
+
+    // Liste oggetti animati
+    const spinningParts = [];      // { mesh, axis, ratio }
+    const pistonAssemblies = [];   // { piston, conrod, phase, zPos }
+    const throttlePlates = [];     // Farfalle dei 6 ITB
+    const wastegateRods = [];      // Tiranti wastegate
+    const exhaustFlames = [];      // Gruppi fiamma multi-strato nei downpipe
+    const flameSparks = [];        // Scintille incandescenti espulse dagli scarichi
+    const bovPuffs = [];           // Sbuffi d'aria compressa "stutututu" dalle turbine
+    let exhaustGlowLight = null;   // Luce dinamica sul banco prova durante le sfiammate
+    const explodableItems = [];    // { obj, base, offset }
+    const xrayMaterials = [];      // Materiali resi trasparenti in Raggi X
+    const thermalMaterials = [];   // Materiali che diventano incandescenti ad alti EGT
+    const interactiveMeshes = [];  // Mesh cliccabili per ispezione
+
+    // Database tecnico componenti RB26DETT
+    const PART_INFO = {
+      block: {
+        tag: 'Basamento • Ghisa',
+        title: 'Monoblocco RB26DETT 6 Cilindri in Linea',
+        desc: 'Blocco in ghisa ad alta resistenza con canne da 86 mm e corsa 73.7 mm (2,568 cc), rinforzato per sopportare potenze elevate e regimi fino a 8,200 RPM.',
+        specs: ['Alesaggio x Corsa: 86 x 73.7 mm', 'Rapp. Compressione: 8.5:1']
+      },
+      internals: {
+        tag: 'Organi Interni • Forgiati',
+        title: 'Albero Motore, Bielle & 6 Pistoni',
+        desc: 'Albero motore contrappesato su 7 supporti di banco con pistoni raffreddati a getto d’olio. Ordine di accensione tipico 6 cilindri in linea: 1-5-3-6-2-4.',
+        specs: ['Ordine: 1-5-3-6-2-4', 'Limitatore: 8,200 RPM']
+      },
+      head: {
+        tag: 'Testata • DOHC 24 Valvole',
+        title: 'Coperchi Punterie Twin-Cam RB26',
+        desc: 'Testata bialbero in alluminio con 4 valvole per cilindro e punterie meccaniche. Finitura grigio canna di fucile con accenti rosso GT-R.',
+        specs: ['Distribuzione: DOHC 24V', 'Candele: 6 bobine dirette']
+      },
+      timing: {
+        tag: 'Distribuzione • Anteriore',
+        title: 'Pulegge Camme Regolabili & Cinghia',
+        desc: 'Coppia di pulegge dentate in ergal anodizzato blu/oro per la fasatura fine degli alberi a camme di aspirazione e scarico.',
+        specs: ['Rapporto Camme: 1:2', 'Servizi: Pompa acqua + Alternatore']
+      },
+      intake: {
+        tag: 'Aspirazione • 6 ITB',
+        title: 'Plenum Alluminio & 6 Corpi Farfallati',
+        desc: 'Uno dei segreti della risposta fulminea della Skyline GT-R: 6 farfalle indipendenti (una per cilindro) alimentate da un plenum ad alto volume.',
+        specs: ['Farfalle: 6 x 45 mm ITB', 'Iniettori: 6 x 444 cc/min']
+      },
+      turbo: {
+        tag: 'Sovralimentazione • Twin-Turbo',
+        title: 'Doppio Turbocompressore Garrett M24',
+        desc: 'Due turbine parallele Garrett T28/M24 con giranti a bassa inerzia: ciascuna alimentata da 3 cilindri per ridurre al minimo il turbo-lag.',
+        specs: ['Boost Stock: 0.85 bar', 'Max Simulato: 1.25 bar']
+      },
+      manifold: {
+        tag: 'Scarico • Twin 3-in-1',
+        title: 'Collettori in Ghisa & Downpipe',
+        desc: 'Due collettori separati per i cilindri 1-3 e 4-6. Ad alti carichi raggiungono oltre 900°C diventando incandescenti; in rilascio generano scoppiettii.',
+        specs: ['Configurazione: 2 x (3-in-1)', 'EGT Max: 920 °C']
+      },
+      sump: {
+        tag: 'Trasmissione AWD • ATTESA',
+        title: 'Coppa Olio & Differenziale Anteriore',
+        desc: 'Coppa in alluminio alettata che integra il differenziale anteriore del sistema di trazione integrale elettronica ATTESA E-TS Pro.',
+        specs: ['Trazione: ATTESA E-TS AWD', 'Capacità Olio: 4.6 L']
+      }
+    };
+
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = message;
+      toast.classList.remove('opacity-0');
+      toast.classList.add('opacity-100');
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => {
+        toast.classList.remove('opacity-100');
+        toast.classList.add('opacity-0');
+      }, 2600);
+    }
+
+    /**
+     * MOTORE AUDIO PROCEDURALE RB26DETT + TWIN TURBO (Tone.js)
+     * - Rombo 6 cilindri in linea (frequenza di scoppio = RPM/60 * 3 + armoniche)
+     * - Fischio biturbo sincronizzato con la pressione boost
+     * - Soffio aria aspirata dalle 6 farfalle ITB
+     * - Sfiato Blow-Off Valve / Compressor Flutter in rilascio
+     * - Scoppiettii in decelerazione (Exhaust Overrun Crackles & Pops)
+     */
+    const audio = {
+      initialized: false,
+      enabled: false,
+      masterGain: null,
+      // Motore 6 cilindri
+      engOsc1: null,
+      engOsc2: null,
+      engSubOsc: null,
+      engFilter: null,
+      engGain: null,
+      // Twin Turbo
+      turboOsc1: null,
+      turboOsc2: null,
+      turboFilter: null,
+      turboGain: null,
+      // Flusso aria ITB
+      intakeNoise: null,
+      intakeFilter: null,
+      intakeGain: null,
+      // BOV Flutter & Exhaust Pops
+      fxNoise: null,
+      bovFilter: null,
+      bovGain: null,
+      bovWhistleOsc: null,
+      bovWhistleGain: null,
+      popFilter: null,
+      popGain: null,
+      lastBovTime: 0
+    };
+
+    async function initAudioEngine() {
+      if (audio.initialized) return;
+      try {
+        await Tone.start();
+
+        audio.masterGain = new Tone.Gain(0.0).toDestination();
+
+        // 1. Sintesi 6 cilindri in linea RB26DETT
+        audio.engFilter = new Tone.Filter({
+          type: 'lowpass',
+          frequency: 260,
+          Q: 2.8
+        }).connect(audio.masterGain);
+
+        audio.engGain = new Tone.Gain(0.28).connect(audio.engFilter);
+
+        // Frequenza fondamentale di accensione (3 scoppi per giro albero motore)
+        audio.engOsc1 = new Tone.Oscillator({
+          type: 'sawtooth',
+          frequency: 47.5
+        }).connect(audio.engGain).start();
+
+        // Seconda armonica metallica tipica dello scarico straight-six
+        audio.engOsc2 = new Tone.Oscillator({
+          type: 'triangle',
+          frequency: 95.0
+        }).connect(audio.engGain).start();
+
+        // Sub-basso rotazione albero motore
+        audio.engSubOsc = new Tone.Oscillator({
+          type: 'sine',
+          frequency: 15.8
+        }).connect(audio.engGain).start();
+
+        // 2. Fischio Twin-Turbo Garrett M24
+        audio.turboFilter = new Tone.Filter({
+          type: 'bandpass',
+          frequency: 1600,
+          Q: 6.0
+        }).connect(audio.masterGain);
+
+        audio.turboGain = new Tone.Gain(0.0).connect(audio.turboFilter);
+
+        audio.turboOsc1 = new Tone.Oscillator({
+          type: 'sine',
+          frequency: 1400
+        }).connect(audio.turboGain).start();
+
+        audio.turboOsc2 = new Tone.Oscillator({
+          type: 'sine',
+          frequency: 1422
+        }).connect(audio.turboGain).start();
+
+        // 3. Aspirazione 6 ITB (Intake Roar & Whoosh)
+        audio.intakeFilter = new Tone.Filter({
+          type: 'bandpass',
+          frequency: 950,
+          Q: 2.2
+        }).connect(audio.masterGain);
+
+        audio.intakeGain = new Tone.Gain(0.02).connect(audio.intakeFilter);
+
+        audio.intakeNoise = new Tone.Noise('pink').connect(audio.intakeGain).start();
+
+        // 4. Canale FX: Blow-Off Valve Flutter ("stutututu") + Scoppiettii Scarico
+        audio.fxNoise = new Tone.Noise('white').start();
+
+        audio.bovFilter = new Tone.Filter({
+          type: 'bandpass',
+          frequency: 3400,
+          Q: 4.8
+        }).connect(audio.masterGain);
+        audio.bovGain = new Tone.Gain(0.0).connect(audio.bovFilter);
+        audio.fxNoise.connect(audio.bovGain);
+
+        // Risonanza metallica delle pale del compressore che tagliano l'aria ("stu-tu-tu-tu")
+        audio.bovWhistleGain = new Tone.Gain(0.0).connect(audio.masterGain);
+        audio.bovWhistleOsc = new Tone.Oscillator({
+          type: 'triangle',
+          frequency: 2800
+        }).connect(audio.bovWhistleGain).start();
+
+        audio.popFilter = new Tone.Filter({
+          type: 'lowpass',
+          frequency: 620,
+          Q: 1.8
+        }).connect(audio.masterGain);
+        audio.popGain = new Tone.Gain(0.0).connect(audio.popFilter);
+        audio.fxNoise.connect(audio.popGain);
+
+        audio.initialized = true;
+      } catch (err) {
+        console.warn('Inizializzazione audio non riuscita:', err);
+      }
+    }
+
+    async function toggleAudio(forceState = null) {
+      if (!audio.initialized) {
+        await initAudioEngine();
+      } else if (Tone.context.state !== 'running') {
+        await Tone.start();
+      }
+      if (!audio.initialized) return;
+
+      audio.enabled = forceState !== null ? forceState : !audio.enabled;
+
+      const btn = document.getElementById('btn-audio-toggle');
+      const label = document.getElementById('audio-toggle-label');
+      const icon = document.getElementById('audio-icon');
+
+      if (audio.enabled) {
+        audio.masterGain.gain.rampTo(0.58, 0.15);
+        label.textContent = 'Suono: ON';
+        icon.classList.remove('text-slate-400');
+        icon.classList.add('text-emerald-400');
+        btn.classList.add('border-emerald-400/50', 'bg-emerald-500/15');
+      } else {
+        audio.masterGain.gain.rampTo(0.0, 0.15);
+        label.textContent = 'Suono: OFF';
+        icon.classList.remove('text-emerald-400');
+        icon.classList.add('text-slate-400');
+        btn.classList.remove('border-emerald-400/50', 'bg-emerald-500/15');
+      }
+    }
+
+    function triggerBlowOffFlutter(intensity = 0.85, peakRpm = 6500) {
+      // Attiva anche l'animazione visiva e il badge HUD dello "stutututu"
+      sim.flutterTimer = 0.68;
+
+      if (!audio.initialized || !audio.enabled) return;
+      const now = Tone.now();
+      if (now - audio.lastBovTime < 0.28) return;
+      audio.lastBovTime = now;
+
+      const rpmRatio = THREE.MathUtils.clamp((peakRpm - 3200) / 5000, 0.25, 1.0);
+      const level = THREE.MathUtils.clamp(Math.max(intensity, rpmRatio), 0.4, 1.0);
+
+      const gainP = audio.bovGain.gain;
+      const freqP = audio.bovFilter.frequency;
+      const whistleGainP = audio.bovWhistleGain.gain;
+      const whistleFreqP = audio.bovWhistleOsc.frequency;
+
+      gainP.cancelScheduledValues(now);
+      freqP.cancelScheduledValues(now);
+      whistleGainP.cancelScheduledValues(now);
+      whistleFreqP.cancelScheduledValues(now);
+
+      // Sequenza "stu-tu-tu-tu-tu-tu" tipica del compressor surge / BOV RB26DETT
+      const pulses = Math.round(5 + level * 4); // Da 6 a 9 battiti ravvicinati
+      let cursor = now;
+
+      for (let i = 0; i < pulses; i++) {
+        // Cadenza leggermente rallentata man mano che le giranti perdono inerzia
+        const step = 0.056 + i * 0.0045;
+        const decay = Math.pow(0.79, i);
+        const airAmp = decay * level * 0.52;
+        const whistleAmp = decay * level * 0.16;
+
+        const basePitch = (3900 - i * 240) * (0.82 + 0.28 * level);
+        const chirpPitch = (3100 - i * 195) * (0.82 + 0.28 * level);
+
+        // Impulso pneumatico filtrato ("stu - tu - tu")
+        freqP.setValueAtTime(basePitch, cursor);
+        freqP.exponentialRampToValueAtTime(Math.max(1250, basePitch * 0.62), cursor + step * 0.88);
+
+        gainP.setValueAtTime(0.001, cursor);
+        gainP.linearRampToValueAtTime(airAmp, cursor + 0.008);
+        gainP.exponentialRampToValueAtTime(0.004, cursor + step * 0.90);
+
+        // Chirp risonante delle pale del compressore
+        whistleFreqP.setValueAtTime(chirpPitch * 1.12, cursor);
+        whistleFreqP.exponentialRampToValueAtTime(Math.max(1100, chirpPitch * 0.74), cursor + step * 0.85);
+
+        whistleGainP.setValueAtTime(0.0005, cursor);
+        whistleGainP.linearRampToValueAtTime(whistleAmp, cursor + 0.007);
+        whistleGainP.exponentialRampToValueAtTime(0.0008, cursor + step * 0.85);
+
+        cursor += step;
+      }
+
+      // Coda finale di sfiato residuo
+      freqP.setValueAtTime(2200, cursor);
+      freqP.exponentialRampToValueAtTime(980, cursor + 0.22);
+      gainP.setValueAtTime(level * 0.16, cursor);
+      gainP.exponentialRampToValueAtTime(0.0001, cursor + 0.24);
+      whistleGainP.setValueAtTime(0.0001, cursor);
+    }
+
+    function triggerExhaustPop(strength = 0.7) {
+      if (!audio.initialized || !audio.enabled) return;
+      const now = Tone.now();
+      const gainP = audio.popGain.gain;
+      const freqP = audio.popFilter.frequency;
+
+      freqP.setValueAtTime(420 + Math.random() * 380, now);
+      freqP.exponentialRampToValueAtTime(140, now + 0.12);
+
+      gainP.setValueAtTime(0.001, now);
+      gainP.linearRampToValueAtTime(0.32 * strength, now + 0.008);
+      gainP.exponentialRampToValueAtTime(0.0001, now + 0.13);
+    }
+
+    function updateEngineAudio() {
+      if (!audio.initialized || !audio.enabled) return;
+      const now = Tone.now();
+
+      const rpmNorm = (sim.rpm - 950) / (8200 - 950); // 0 -> 1
+      const boostNorm = Math.max(0, sim.boostBar / 1.25); // 0 -> 1
+      const load = sim.throttle;
+
+      // 1. Frequenza motore 6 cilindri in linea (3 accensioni per giro)
+      const crankHz = sim.rpm / 60;
+      const firingHz = crankHz * 3;
+      const limiterMute = sim.revLimiterCut > 0 ? 0.25 : 1.0;
+
+      audio.engOsc1.frequency.setTargetAtTime(firingHz, now, 0.03);
+      audio.engOsc2.frequency.setTargetAtTime(firingHz * 2.0, now, 0.03);
+      audio.engSubOsc.frequency.setTargetAtTime(crankHz, now, 0.03);
+
+      // Apertura filtro scarico: più cupo in rilascio, più aperto e aggressivo sotto gas
+      const cutoff = 180 + rpmNorm * 680 + load * 420;
+      audio.engFilter.frequency.setTargetAtTime(cutoff, now, 0.04);
+      audio.engGain.gain.setTargetAtTime((0.20 + rpmNorm * 0.22 + load * 0.12) * limiterMute, now, 0.04);
+
+      // 2. Fischio Twin-Turbo (proporzionale al boost positivo)
+      const turboFreq = 1200 + Math.pow(boostNorm, 1.25) * 6200;
+      audio.turboOsc1.frequency.setTargetAtTime(turboFreq, now, 0.05);
+      audio.turboOsc2.frequency.setTargetAtTime(turboFreq * 1.015, now, 0.05);
+      audio.turboFilter.frequency.setTargetAtTime(turboFreq, now, 0.05);
+      audio.turboGain.gain.setTargetAtTime(Math.pow(boostNorm, 1.1) * 0.24, now, 0.05);
+
+      // 3. Flusso aspirazione 6 ITB (cresce molto quando le farfalle si spalancano)
+      const intakeFreq = 500 + rpmNorm * 2400 + load * 1600;
+      audio.intakeFilter.frequency.setTargetAtTime(intakeFreq, now, 0.04);
+      audio.intakeGain.gain.setTargetAtTime(0.02 + load * (0.14 + rpmNorm * 0.22), now, 0.04);
+    }
+
+    /**
+     * TEXTURE & ENVIRONMENT MAP PROCEDURALI
+     */
+    function createMetalBumpTexture(type = 'brushed') {
+      const canvas = document.createElement('canvas');
+      canvas.width = 256;
+      canvas.height = 256;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#808080';
+      ctx.fillRect(0, 0, 256, 256);
+
+      if (type === 'brushed') {
+        for (let y = 0; y < 256; y++) {
+          const v = 114 + Math.floor(Math.random() * 28);
+          ctx.fillStyle = `rgb(${v},${v},${v})`;
+          ctx.fillRect(0, y, 256, 1);
+        }
+      } else {
+        const imgData = ctx.getImageData(0, 0, 256, 256);
+        const data = imgData.data;
+        for (let i = 0; i < data.length; i += 4) {
+          const n = 92 + Math.floor(Math.random() * 70);
+          data[i] = n;
+          data[i + 1] = n;
+          data[i + 2] = n;
+          data[i + 3] = 255;
+        }
+        ctx.putImageData(imgData, 0, 0);
+      }
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(3, 3);
+      return tex;
+    }
+
+    function createStudioEnvMap(rendererInstance) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 256;
+      const ctx = canvas.getContext('2d');
+
+      const grad = ctx.createLinearGradient(0, 0, 0, 256);
+      grad.addColorStop(0.0, '#1e293b');
+      grad.addColorStop(0.45, '#64748b');
+      grad.addColorStop(0.52, '#0f172a');
+      grad.addColorStop(1.0, '#1c1917');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 512, 256);
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+      ctx.fillRect(45, 22, 160, 32);
+      ctx.fillRect(285, 18, 185, 36);
+      ctx.fillStyle = 'rgba(186, 230, 253, 0.72)';
+      ctx.fillRect(105, 84, 300, 18);
+
+      const equirect = new THREE.CanvasTexture(canvas);
+      equirect.mapping = THREE.EquirectangularReflectionMapping;
+
+      const pmrem = new THREE.PMREMGenerator(rendererInstance);
+      pmrem.compileEquirectangularShader();
+      const envMap = pmrem.fromEquirectangular(equirect).texture;
+      equirect.dispose();
+      pmrem.dispose();
+      return envMap;
+    }
+
+    /**
+     * MATERIALI PBR MOTORE RB26DETT
+     */
+    function createMaterials() {
+      const brushedTex = createMetalBumpTexture('brushed');
+      const castTex = createMetalBumpTexture('cast');
+
+      const castBlockIron = new THREE.MeshStandardMaterial({
+        color: 0x262930,
+        metalness: 0.65,
+        roughness: 0.72,
+        bumpMap: castTex,
+        bumpScale: 0.008,
+        transparent: true,
+        opacity: 1.0
+      });
+
+      const castAluminum = new THREE.MeshStandardMaterial({
+        color: 0xcbd5e1,
+        metalness: 0.84,
+        roughness: 0.32,
+        bumpMap: brushedTex,
+        bumpScale: 0.002,
+        transparent: true,
+        opacity: 1.0
+      });
+
+      const rb26Gunmetal = new THREE.MeshStandardMaterial({
+        color: 0x334155,
+        metalness: 0.78,
+        roughness: 0.28,
+        bumpMap: brushedTex,
+        bumpScale: 0.0015,
+        transparent: true,
+        opacity: 1.0
+      });
+
+      const gtrCrimsonRed = new THREE.MeshStandardMaterial({
+        color: 0xdc2626,
+        metalness: 0.55,
+        roughness: 0.28
+      });
+
+      const camGearBlue = new THREE.MeshStandardMaterial({
+        color: 0x0284c7,
+        metalness: 0.88,
+        roughness: 0.20
+      });
+
+      const machinedSteel = new THREE.MeshStandardMaterial({
+        color: 0xe2e8f0,
+        metalness: 0.94,
+        roughness: 0.16,
+        bumpMap: brushedTex,
+        bumpScale: 0.001
+      });
+
+      const exhaustCastIron = new THREE.MeshStandardMaterial({
+        color: 0x3a322e,
+        metalness: 0.68,
+        roughness: 0.66,
+        bumpMap: castTex,
+        bumpScale: 0.007,
+        emissive: new THREE.Color(0xff2a00),
+        emissiveIntensity: 0.0,
+        transparent: true,
+        opacity: 1.0
+      });
+
+      const turbineInconel = new THREE.MeshStandardMaterial({
+        color: 0x574c44,
+        metalness: 0.88,
+        roughness: 0.30,
+        emissive: new THREE.Color(0xff3b00),
+        emissiveIntensity: 0.0
+      });
+
+      const goldZinc = new THREE.MeshStandardMaterial({
+        color: 0xd4af37,
+        metalness: 0.86,
+        roughness: 0.24
+      });
+
+      const copperPipe = new THREE.MeshStandardMaterial({
+        color: 0xb87333,
+        metalness: 0.88,
+        roughness: 0.24
+      });
+
+      const rubberBelt = new THREE.MeshStandardMaterial({
+        color: 0x18181b,
+        metalness: 0.12,
+        roughness: 0.85
+      });
+
+      // Texture procedurale per fiamma di scarico realistica con sfumatura e striature
+      const flameCanvas = document.createElement('canvas');
+      flameCanvas.width = 128;
+      flameCanvas.height = 256;
+      const fCtx = flameCanvas.getContext('2d');
+      fCtx.clearRect(0, 0, 128, 256);
+
+      const axialGrad = fCtx.createLinearGradient(0, 256, 0, 0);
+      axialGrad.addColorStop(0.0, 'rgba(255, 255, 255, 1.0)');
+      axialGrad.addColorStop(0.18, 'rgba(125, 211, 252, 0.95)');
+      axialGrad.addColorStop(0.48, 'rgba(56, 189, 248, 0.72)');
+      axialGrad.addColorStop(0.76, 'rgba(249, 115, 22, 0.42)');
+      axialGrad.addColorStop(1.0, 'rgba(249, 115, 22, 0.0)');
+      fCtx.fillStyle = axialGrad;
+      fCtx.fillRect(0, 0, 128, 256);
+
+      // Striature longitudinali di turbolenza dei gas combusti
+      for (let s = 0; s < 28; s++) {
+        const sx = Math.random() * 128;
+        const sw = 2 + Math.random() * 6;
+        const sGrad = fCtx.createLinearGradient(0, 256, 0, 20);
+        sGrad.addColorStop(0, 'rgba(255,255,255,0.45)');
+        sGrad.addColorStop(0.6, 'rgba(251,146,60,0.28)');
+        sGrad.addColorStop(1, 'rgba(0,0,0,0)');
+        fCtx.fillStyle = sGrad;
+        fCtx.fillRect(sx, 0, sw, 256);
+      }
+
+      // Maschera laterale morbida per eliminare i bordi netti del cono
+      fCtx.globalCompositeOperation = 'destination-in';
+      const radGrad = fCtx.createLinearGradient(0, 0, 128, 0);
+      radGrad.addColorStop(0.0, 'rgba(0,0,0,0)');
+      radGrad.addColorStop(0.22, 'rgba(0,0,0,0.85)');
+      radGrad.addColorStop(0.5, 'rgba(0,0,0,1)');
+      radGrad.addColorStop(0.78, 'rgba(0,0,0,0.85)');
+      radGrad.addColorStop(1.0, 'rgba(0,0,0,0)');
+      fCtx.fillStyle = radGrad;
+      fCtx.fillRect(0, 0, 128, 256);
+
+      const flameTex = new THREE.CanvasTexture(flameCanvas);
+
+      const flameMat = new THREE.MeshBasicMaterial({
+        map: flameTex,
+        color: 0xffffff,
+        transparent: true,
+        opacity: 0.0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide
+      });
+
+      xrayMaterials.push(castBlockIron, castAluminum, rb26Gunmetal, exhaustCastIron);
+      thermalMaterials.push(exhaustCastIron, turbineInconel);
+
+      return {
+        castBlockIron,
+        castAluminum,
+        rb26Gunmetal,
+        gtrCrimsonRed,
+        camGearBlue,
+        machinedSteel,
+        exhaustCastIron,
+        turbineInconel,
+        goldZinc,
+        copperPipe,
+        rubberBelt,
+        flameMat
+      };
+    }
+
+    function tagPart(object3D, partKey) {
+      object3D.traverse((child) => {
+        if (child.isMesh) {
+          child.userData.partKey = partKey;
+          interactiveMeshes.push(child);
+        }
+      });
+    }
+
+    /**
+     * GEOMETRIE PROCEDURALI (VOLUTE TURBO & PALE GIRANTI)
+     */
+    function createVoluteGeometry({
+      shroudRadius = 0.24,
+      rStart = 0.05,
+      rEnd = 0.175,
+      arcDeg = 335,
+      outletLength = 0.38,
+      radialSegments = 56,
+      tubeSegments = 24
+    }) {
+      const positions = [];
+      const indices = [];
+      const arcRad = THREE.MathUtils.degToRad(arcDeg);
+      const rings = [];
+
+      for (let i = 0; i <= radialSegments; i++) {
+        const t = i / radialSegments;
+        const theta = t * arcRad;
+        const rTube = rStart + (rEnd - rStart) * Math.pow(t, 0.92);
+        const rOrbit = shroudRadius + rTube * 0.86;
+
+        rings.push({
+          center: new THREE.Vector3(0, rOrbit * Math.cos(theta), rOrbit * Math.sin(theta)),
+          radialDir: new THREE.Vector3(0, Math.cos(theta), Math.sin(theta)),
+          axialDir: new THREE.Vector3(1, 0, 0),
+          rTube
+        });
+      }
+
+      const last = rings[rings.length - 1];
+      const tangentDir = new THREE.Vector3(0, -Math.sin(arcRad), Math.cos(arcRad)).normalize();
+
+      for (let s = 1; s <= 8; s++) {
+        const st = s / 8;
+        rings.push({
+          center: last.center.clone().addScaledVector(tangentDir, st * outletLength),
+          radialDir: last.radialDir,
+          axialDir: last.axialDir,
+          rTube: last.rTube * (1 + 0.03 * st)
+        });
+      }
+
+      for (let i = 0; i < rings.length; i++) {
+        const ring = rings[i];
+        for (let j = 0; j <= tubeSegments; j++) {
+          const phi = (j / tubeSegments) * Math.PI * 2;
+          const pt = ring.center.clone()
+            .addScaledVector(ring.radialDir, Math.cos(phi) * ring.rTube)
+            .addScaledVector(ring.axialDir, Math.sin(phi) * ring.rTube);
+          positions.push(pt.x, pt.y, pt.z);
+        }
+      }
+
+      const stride = tubeSegments + 1;
+      for (let i = 0; i < rings.length - 1; i++) {
+        for (let j = 0; j < tubeSegments; j++) {
+          const a = i * stride + j;
+          const b = (i + 1) * stride + j;
+          const c = (i + 1) * stride + (j + 1);
+          const d = i * stride + (j + 1);
+          indices.push(a, b, d, b, c, d);
+        }
+      }
+
+      const geom = new THREE.BufferGeometry();
+      geom.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geom.setIndex(indices);
+      geom.computeVertexNormals();
+      return geom;
+    }
+
+    function createBladeGeometry({
+      hubBaseR = 0.075,
+      hubTipR = 0.038,
+      tipBaseR = 0.215,
+      tipInducerR = 0.155,
+      length = 0.19,
+      twistRad = 0.72,
+      thickness = 0.009,
+      heightRatio = 1.0
+    }) {
+      const zSteps = 10;
+      const rSteps = 5;
+      const positions = [];
+      const indices = [];
+      const topGrid = [];
+      const botGrid = [];
+
+      for (let iz = 0; iz < zSteps; iz++) {
+        const u = iz / (zSteps - 1);
+        const x = -length * 0.5 + u * length * heightRatio;
+        const rHub = hubBaseR * (1 - u) + hubTipR * u;
+        const rTipFull = tipBaseR * (1 - Math.pow(u, 1.25)) + tipInducerR * Math.pow(u, 1.25);
+        const rTip = rHub + (rTipFull - rHub) * heightRatio;
+
+        const rowTop = [];
+        const rowBot = [];
+        for (let ir = 0; ir < rSteps; ir++) {
+          const v = ir / (rSteps - 1);
+          const r = rHub * (1 - v) + rTip * v;
+          const angle = twistRad * Math.pow(u, 1.15) + 0.16 * v;
+          const y = r * Math.cos(angle);
+          const z = r * Math.sin(angle);
+
+          const nVec = new THREE.Vector3(-Math.sin(twistRad * 0.65) * 0.45, -Math.sin(angle), Math.cos(angle)).normalize();
+          const p = new THREE.Vector3(x, y, z);
+          rowTop.push(p.clone().addScaledVector(nVec, thickness * 0.5));
+          rowBot.push(p.clone().addScaledVector(nVec, -thickness * 0.5));
+        }
+        topGrid.push(rowTop);
+        botGrid.push(rowBot);
+      }
+
+      const idxTop = Array.from({ length: zSteps }, () => new Array(rSteps));
+      const idxBot = Array.from({ length: zSteps }, () => new Array(rSteps));
+      for (let iz = 0; iz < zSteps; iz++) {
+        for (let ir = 0; ir < rSteps; ir++) {
+          idxTop[iz][ir] = positions.length / 3;
+          positions.push(topGrid[iz][ir].x, topGrid[iz][ir].y, topGrid[iz][ir].z);
+          idxBot[iz][ir] = positions.length / 3;
+          positions.push(botGrid[iz][ir].x, botGrid[iz][ir].y, botGrid[iz][ir].z);
+        }
+      }
+
+      for (let iz = 0; iz < zSteps - 1; iz++) {
+        for (let ir = 0; ir < rSteps - 1; ir++) {
+          const t00 = idxTop[iz][ir], t10 = idxTop[iz + 1][ir], t11 = idxTop[iz + 1][ir + 1], t01 = idxTop[iz][ir + 1];
+          const b00 = idxBot[iz][ir], b10 = idxBot[iz + 1][ir], b11 = idxBot[iz + 1][ir + 1], b01 = idxBot[iz][ir + 1];
+          indices.push(t00, t10, t11, t00, t11, t01);
+          indices.push(b00, b11, b10, b00, b01, b11);
+        }
+      }
+
+      for (let iz = 0; iz < zSteps - 1; iz++) {
+        const lastR = rSteps - 1;
+        indices.push(
+          idxTop[iz][0], idxBot[iz][0], idxBot[iz + 1][0], idxTop[iz][0], idxBot[iz + 1][0], idxTop[iz + 1][0],
+          idxTop[iz][lastR], idxTop[iz + 1][lastR], idxBot[iz + 1][lastR], idxTop[iz][lastR], idxBot[iz + 1][lastR], idxBot[iz][lastR]
+        );
+      }
+      for (let ir = 0; ir < rSteps - 1; ir++) {
+        const lastZ = zSteps - 1;
+        indices.push(
+          idxTop[0][ir], idxTop[0][ir + 1], idxBot[0][ir + 1], idxTop[0][ir], idxBot[0][ir + 1], idxBot[0][ir],
+          idxTop[lastZ][ir], idxBot[lastZ][ir], idxBot[lastZ][ir + 1], idxTop[lastZ][ir], idxBot[lastZ][ir + 1], idxTop[lastZ][ir + 1]
+        );
+      }
+
+      const geom = new THREE.BufferGeometry();
+      geom.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geom.setIndex(indices);
+      geom.computeVertexNormals();
+      return geom;
+    }
+
+    function buildImpellerGroup(isCompressor, material, nutMaterial) {
+      const group = new THREE.Group();
+      const length = 0.19;
+      const hubBaseR = 0.075, hubTipR = 0.038, tipBaseR = 0.215, tipInducerR = 0.155;
+
+      const hubPoints = [
+        new THREE.Vector2(0.0, -length * 0.5),
+        new THREE.Vector2(tipBaseR * 0.95, -length * 0.5),
+        new THREE.Vector2(hubBaseR, -length * 0.42),
+        new THREE.Vector2(hubBaseR * 0.72, 0.0),
+        new THREE.Vector2(hubTipR, length * 0.5),
+        new THREE.Vector2(0.0, length * 0.5)
+      ];
+      const hubGeom = new THREE.LatheGeometry(hubPoints, 28);
+      hubGeom.rotateZ(-Math.PI / 2);
+      group.add(new THREE.Mesh(hubGeom, material));
+
+      const nose = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.015, hubTipR * 0.85, 0.045, 6).rotateZ(-Math.PI / 2),
+        nutMaterial || material
+      );
+      nose.position.x = length * 0.5 + 0.02;
+      group.add(nose);
+
+      const numBlades = isCompressor ? 6 : 9;
+      const bladeGeom = createBladeGeometry({
+        hubBaseR, hubTipR, tipBaseR, tipInducerR, length,
+        twistRad: isCompressor ? 0.76 : -0.85,
+        thickness: 0.009,
+        heightRatio: 1.0
+      });
+
+      for (let i = 0; i < numBlades; i++) {
+        const blade = new THREE.Mesh(bladeGeom, material);
+        blade.rotation.x = (i / numBlades) * Math.PI * 2;
+        group.add(blade);
+      }
+      return group;
+    }
+
+    /**
+     * COSTRUZIONE COMPLETA DEL MOTORE NISSAN RB26DETT (2002)
+     */
+    function buildFullRB26Engine(mats) {
+      engineRoot = new THREE.Group();
+      engineMountPivot = new THREE.Group(); // Ruota leggermente per reazione di coppia del motore!
+      engineRoot.add(engineMountPivot);
+
+      const blockX = -1.05;
+      const cylZPositions = [0.95, 0.57, 0.19, -0.19, -0.57, -0.95]; // Cilindri 1 -> 6 (fronte +Z -> retro -Z)
+      const firingPhases = [
+        0,                  // Cilindro 1
+        (4 * Math.PI) / 3,  // Cilindro 2 (240°)
+        (2 * Math.PI) / 3,  // Cilindro 3 (120°)
+        (2 * Math.PI) / 3,  // Cilindro 4 (120°)
+        (4 * Math.PI) / 3,  // Cilindro 5 (240°)
+        0                   // Cilindro 6
+      ];
+
+      // =========================================================================
+      // 1. MONOBLOCCO IN GHISA 6 CILINDRI IN LINEA (RB26DETT)
+      // =========================================================================
+      const blockGroup = new THREE.Group();
+      const mainBlock = new THREE.Mesh(
+        new THREE.BoxGeometry(0.64, 0.76, 2.62),
+        mats.castBlockIron
+      );
+      mainBlock.position.set(blockX, -0.14, 0);
+      mainBlock.castShadow = true;
+      mainBlock.receiveShadow = true;
+      blockGroup.add(mainBlock);
+
+      // Nervature strutturali laterali del monoblocco e tappi fusione in ottone
+      for (let i = 0; i < 6; i++) {
+        const z = cylZPositions[i];
+        const ribL = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.70, 0.05), mats.castBlockIron);
+        ribL.position.set(blockX - 0.33, -0.14, z);
+        blockGroup.add(ribL);
+
+        const ribR = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.70, 0.05), mats.castBlockIron);
+        ribR.position.set(blockX + 0.33, -0.14, z);
+        blockGroup.add(ribR);
+
+        // Freeze plug (tappo fusione dorato)
+        const plug = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.042, 0.042, 0.02, 16).rotateZ(Math.PI / 2),
+          mats.goldZinc
+        );
+        plug.position.set(blockX + 0.325, -0.12, z);
+        blockGroup.add(plug);
+      }
+
+      // Campana volano posteriore (-Z)
+      const bellHousing = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.42, 0.45, 0.24, 28).rotateX(Math.PI / 2),
+        mats.castAluminum
+      );
+      bellHousing.position.set(blockX, -0.16, -1.40);
+      blockGroup.add(bellHousing);
+
+      engineMountPivot.add(blockGroup);
+      tagPart(blockGroup, 'block');
+
+      // =========================================================================
+      // 2. ORGANI INTERNI: ALBERO MOTORE, 6 BIELLE E 6 PISTONI (Visibili in Raggi X)
+      // =========================================================================
+      const internalsGroup = new THREE.Group();
+
+      // Albero motore principale lungo Z
+      const crankShaft = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.055, 0.055, 2.72, 20).rotateX(Math.PI / 2),
+        mats.machinedSteel
+      );
+      crankShaft.position.set(blockX, -0.36, 0);
+      internalsGroup.add(crankShaft);
+
+      // Volano motore posteriore
+      const flywheel = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.34, 0.34, 0.045, 32).rotateX(Math.PI / 2),
+        mats.machinedSteel
+      );
+      flywheel.position.set(blockX, -0.36, -1.34);
+      internalsGroup.add(flywheel);
+      spinningParts.push({ mesh: flywheel, axis: 'z', ratio: 1.0 });
+
+      // 6 Pistoni + Bielle + Contrappesi
+      for (let i = 0; i < 6; i++) {
+        const z = cylZPositions[i];
+        const phase = firingPhases[i];
+
+        // Pistone
+        const piston = new THREE.Group();
+        const crown = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.132, 0.132, 0.14, 24),
+          mats.machinedSteel
+        );
+        piston.add(crown);
+
+        // Fasce elastiche scure
+        for (const ry of [0.045, 0.025]) {
+          const ring = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.135, 0.135, 0.008, 24),
+            mats.rubberBelt
+          );
+          ring.position.y = ry;
+          piston.add(ring);
+        }
+        piston.position.set(blockX, 0.02, z);
+        internalsGroup.add(piston);
+
+        // Biella (pivot al centro, scalata e ruotata ogni frame)
+        const conrod = new THREE.Mesh(
+          new THREE.BoxGeometry(0.036, 0.28, 0.026),
+          mats.goldZinc
+        );
+        conrod.position.set(blockX, -0.17, z);
+        internalsGroup.add(conrod);
+
+        pistonAssemblies.push({ piston, conrod, phase, zPos: z });
+      }
+
+      engineMountPivot.add(internalsGroup);
+      tagPart(internalsGroup, 'internals');
+
+      // =========================================================================
+      // 3. COPPA OLIO & DIFFERENZIALE ANTERIORE ATTESA E-TS
+      // =========================================================================
+      const sumpGroup = new THREE.Group();
+      const oilPan = new THREE.Mesh(
+        new THREE.BoxGeometry(0.68, 0.30, 2.56),
+        mats.castAluminum
+      );
+      oilPan.position.set(blockX, -0.66, 0);
+      oilPan.castShadow = true;
+      sumpGroup.add(oilPan);
+
+      // Alloggiamento differenziale anteriore AWD sul lato sinistro della coppa
+      const frontDiff = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.18, 0.18, 0.44, 20).rotateZ(Math.PI / 2),
+        mats.castAluminum
+      );
+      frontDiff.position.set(blockX - 0.34, -0.66, 0.62);
+      sumpGroup.add(frontDiff);
+
+      // Alette di raffreddamento inferiori
+      for (let f = -4; f <= 4; f++) {
+        const fin = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.03, 0.025), mats.castAluminum);
+        fin.position.set(blockX, -0.82, f * 0.25);
+        sumpGroup.add(fin);
+      }
+
+      engineMountPivot.add(sumpGroup);
+      explodableItems.push({ obj: sumpGroup, base: new THREE.Vector3(0, 0, 0), offset: new THREE.Vector3(0, -0.45, 0) });
+      tagPart(sumpGroup, 'sump');
+
+      // =========================================================================
+      // 4. TESTATA 24V DOHC & COPERCHI PUNTERIE ICONICI RB26DETT
+      // =========================================================================
+      const headGroup = new THREE.Group();
+
+      // Corpo testata in alluminio
+      const cylHead = new THREE.Mesh(
+        new THREE.BoxGeometry(0.76, 0.26, 2.64),
+        mats.castAluminum
+      );
+      cylHead.position.set(blockX, 0.37, 0);
+      cylHead.castShadow = true;
+      headGroup.add(cylHead);
+
+      // Due coperchi punterie bialbero (Intake cam -X, Exhaust cam +X)
+      const valveCovers = new THREE.Group();
+      for (const dx of [-0.21, 0.21]) {
+        const cover = new THREE.Mesh(
+          new THREE.BoxGeometry(0.28, 0.16, 2.58),
+          mats.rb26Gunmetal
+        );
+        cover.position.set(blockX + dx, 0.57, 0);
+        cover.castShadow = true;
+        valveCovers.add(cover);
+
+        // Striscia decorativa rosso GT-R lungo ogni coperchio punterie
+        const redStripe = new THREE.Mesh(
+          new THREE.BoxGeometry(0.045, 0.015, 2.46),
+          mats.gtrCrimsonRed
+        );
+        redStripe.position.set(blockX + dx, 0.654, 0);
+        valveCovers.add(redStripe);
+      }
+
+      // Copertura centrale bobine ("NISSAN TWIN CAM 24 VALVE")
+      const valleyCover = new THREE.Mesh(
+        new THREE.BoxGeometry(0.16, 0.12, 2.52),
+        mats.rb26Gunmetal
+      );
+      valleyCover.position.set(blockX, 0.56, 0);
+      valveCovers.add(valleyCover);
+
+      const valleyBadge = new THREE.Mesh(
+        new THREE.BoxGeometry(0.08, 0.012, 1.85),
+        mats.gtrCrimsonRed
+      );
+      valleyBadge.position.set(blockX, 0.625, 0);
+      valveCovers.add(valleyBadge);
+
+      // Tappo olio motore dorato
+      const oilCap = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.065, 0.065, 0.04, 20),
+        mats.goldZinc
+      );
+      oilCap.position.set(blockX + 0.21, 0.67, 0.88);
+      valveCovers.add(oilCap);
+
+      headGroup.add(valveCovers);
+      explodableItems.push({ obj: valveCovers, base: new THREE.Vector3(0, 0, 0), offset: new THREE.Vector3(0, 0.52, 0) });
+
+      engineMountPivot.add(headGroup);
+      tagPart(headGroup, 'head');
+
+      // =========================================================================
+      // 5. DISTRIBUZIONE ANTERIORE: PULEGGE CAMME, CINGHIE E SERVIZI (+Z)
+      // =========================================================================
+      const timingGroup = new THREE.Group();
+
+      // Pulegge alberi a camme regolabili (anodizzate blu GT-R)
+      for (const dx of [-0.21, 0.21]) {
+        const camGear = new THREE.Group();
+        camGear.position.set(blockX + dx, 0.52, 1.37);
+
+        const outerRing = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.165, 0.165, 0.055, 32).rotateX(Math.PI / 2),
+          mats.camGearBlue
+        );
+        camGear.add(outerRing);
+
+        const innerHub = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.085, 0.085, 0.065, 6).rotateX(Math.PI / 2),
+          mats.goldZinc
+        );
+        camGear.add(innerHub);
+
+        // 5 razze della puleggia
+        for (let s = 0; s < 5; s++) {
+          const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.28, 0.04), mats.camGearBlue);
+          spoke.rotation.z = (s / 5) * Math.PI;
+          camGear.add(spoke);
+        }
+
+        timingGroup.add(camGear);
+        spinningParts.push({ mesh: camGear, axis: 'z', ratio: 0.5 });
+      }
+
+      // Cinghia distribuzione dentata attorno alle camme e all'albero motore
+      const beltCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(blockX - 0.37, 0.52, 1.37),
+        new THREE.Vector3(blockX - 0.21, 0.68, 1.37),
+        new THREE.Vector3(blockX + 0.21, 0.68, 1.37),
+        new THREE.Vector3(blockX + 0.37, 0.52, 1.37),
+        new THREE.Vector3(blockX + 0.15, -0.36, 1.37),
+        new THREE.Vector3(blockX - 0.15, -0.36, 1.37)
+      ], true);
+      const timingBelt = new THREE.Mesh(
+        new THREE.TubeGeometry(beltCurve, 48, 0.022, 8, true),
+        mats.rubberBelt
+      );
+      timingGroup.add(timingBelt);
+
+      // Puleggia smorzatore albero motore (Crank Harmonic Damper)
+      const crankPulley = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.17, 0.17, 0.09, 28).rotateX(Math.PI / 2),
+        mats.rb26Gunmetal
+      );
+      crankPulley.position.set(blockX, -0.36, 1.44);
+      timingGroup.add(crankPulley);
+      spinningParts.push({ mesh: crankPulley, axis: 'z', ratio: 1.0 });
+
+      // Puleggia pompa acqua centrale
+      const waterPulley = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.13, 0.13, 0.07, 24).rotateX(Math.PI / 2),
+        mats.machinedSteel
+      );
+      waterPulley.position.set(blockX, 0.04, 1.42);
+      timingGroup.add(waterPulley);
+      spinningParts.push({ mesh: waterPulley, axis: 'z', ratio: 1.15 });
+
+      // Alternatore sul lato sinistro inferiore
+      const alternator = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.15, 0.15, 0.24, 24).rotateX(Math.PI / 2),
+        mats.castAluminum
+      );
+      alternator.position.set(blockX - 0.52, -0.26, 1.24);
+      timingGroup.add(alternator);
+
+      const altPulley = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.065, 0.065, 0.05, 18).rotateX(Math.PI / 2),
+        mats.goldZinc
+      );
+      altPulley.position.set(blockX - 0.52, -0.26, 1.40);
+      timingGroup.add(altPulley);
+      spinningParts.push({ mesh: altPulley, axis: 'z', ratio: 2.2 });
+
+      // Cinghia servizi (Crank -> Water Pump -> Alternator)
+      const accBeltCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(blockX + 0.16, -0.36, 1.43),
+        new THREE.Vector3(blockX + 0.12, 0.06, 1.43),
+        new THREE.Vector3(blockX - 0.54, -0.20, 1.41),
+        new THREE.Vector3(blockX - 0.50, -0.33, 1.41)
+      ], true);
+      timingGroup.add(new THREE.Mesh(
+        new THREE.TubeGeometry(accBeltCurve, 36, 0.014, 8, true),
+        mats.rubberBelt
+      ));
+
+      engineMountPivot.add(timingGroup);
+      explodableItems.push({ obj: timingGroup, base: new THREE.Vector3(0, 0, 0), offset: new THREE.Vector3(0, 0, 0.55) });
+      tagPart(timingGroup, 'timing');
+
+      // =========================================================================
+      // 6. ASPIRAZIONE: 6 CORPI FARFALLATI (ITB) + PLENUM IN ALLUMINIO (-X)
+      // =========================================================================
+      const intakeGroup = new THREE.Group();
+
+      // 6 Corpi Farfallati Individuali (ITB) con farfalle mobili!
+      for (let i = 0; i < 6; i++) {
+        const z = cylZPositions[i];
+
+        // Condotto ITB
+        const itbBody = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.088, 0.088, 0.24, 20).rotateZ(Math.PI / 2),
+          mats.castAluminum
+        );
+        itbBody.position.set(blockX - 0.48, 0.36, z);
+        intakeGroup.add(itbBody);
+
+        // Farfalla interna dorata che ruota quando si accelera
+        const platePivot = new THREE.Group();
+        platePivot.position.set(blockX - 0.52, 0.36, z);
+        const plate = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.076, 0.076, 0.008, 20).rotateZ(Math.PI / 2),
+          mats.goldZinc
+        );
+        platePivot.add(plate);
+        intakeGroup.add(platePivot);
+        throttlePlates.push(platePivot);
+
+        // Iniettore carburante rosso superiore
+        const injector = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.022, 0.022, 0.11, 12).rotateZ(-0.45),
+          mats.gtrCrimsonRed
+        );
+        injector.position.set(blockX - 0.44, 0.48, z);
+        intakeGroup.add(injector);
+      }
+
+      // Flauto iniettori (Fuel Rail) in ergal dorato
+      const fuelRail = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.026, 0.026, 2.35, 16).rotateX(Math.PI / 2),
+        mats.goldZinc
+      );
+      fuelRail.position.set(blockX - 0.47, 0.54, 0);
+      intakeGroup.add(fuelRail);
+
+      // Plenum di aspirazione RB26 (Surge Tank)
+      plenumMeshGroup = new THREE.Group();
+      const plenumTank = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.22, 0.22, 2.38, 28).rotateX(Math.PI / 2),
+        mats.castAluminum
+      );
+      plenumTank.position.set(blockX - 0.78, 0.44, 0);
+      plenumTank.castShadow = true;
+      plenumMeshGroup.add(plenumTank);
+
+      // Calotte terminali plenum
+      for (const sz of [-1.19, 1.19]) {
+        const cap = new THREE.Mesh(new THREE.SphereGeometry(0.22, 24, 16), mats.castAluminum);
+        cap.scale.set(1, 1, 0.45);
+        cap.position.set(blockX - 0.78, 0.44, sz);
+        plenumMeshGroup.add(cap);
+      }
+
+      // Collo ingresso aria compressa frontale del plenum (dall'intercooler)
+      const inletPipeCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(blockX - 0.78, 0.44, 1.24),
+        new THREE.Vector3(blockX - 0.78, 0.36, 1.56),
+        new THREE.Vector3(blockX - 0.55, 0.15, 1.72)
+      ]);
+      plenumMeshGroup.add(new THREE.Mesh(
+        new THREE.TubeGeometry(inletPipeCurve, 20, 0.11, 18, false),
+        mats.castAluminum
+      ));
+
+      intakeGroup.add(plenumMeshGroup);
+      engineMountPivot.add(intakeGroup);
+      explodableItems.push({ obj: intakeGroup, base: new THREE.Vector3(0, 0, 0), offset: new THREE.Vector3(-0.68, 0.15, 0) });
+      tagPart(intakeGroup, 'intake');
+
+      // =========================================================================
+      // 7. LATO SCARICO: COLLETTORI 3-IN-1 + DOPPIO TURBO GARRETT M24 (+X)
+      // =========================================================================
+      const exhaustTurboGroup = new THREE.Group();
+
+      const turboConfigs = [
+        { zCenter: 0.57, ports: [0.95, 0.57, 0.19], mirror: 1 },
+        { zCenter: -0.57, ports: [-0.19, -0.57, -0.95], mirror: -1 }
+      ];
+
+      turboConfigs.forEach((cfg) => {
+        const zc = cfg.zCenter;
+
+        // Collettore di scarico 3-in-1 in ghisa collegato ai 3 cilindri del banco
+        cfg.ports.forEach((pz) => {
+          const portRing = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.085, 0.085, 0.04, 16).rotateZ(Math.PI / 2),
+            mats.exhaustCastIron
+          );
+          portRing.position.set(blockX + 0.39, 0.35, pz);
+          exhaustTurboGroup.add(portRing);
+
+          const runnerCurve = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(blockX + 0.40, 0.35, pz),
+            new THREE.Vector3(blockX + 0.68, 0.30, pz * 0.7 + zc * 0.3),
+            new THREE.Vector3(blockX + 0.88, 0.05, zc),
+            new THREE.Vector3(blockX + 0.96, -0.24, zc)
+          ]);
+          const runner = new THREE.Mesh(
+            new THREE.TubeGeometry(runnerCurve, 22, 0.068, 14, false),
+            mats.exhaustCastIron
+          );
+          runner.castShadow = true;
+          exhaustTurboGroup.add(runner);
+        });
+
+        // Singola Unità Turbocompressore Garrett M24
+        const turboUnit = new THREE.Group();
+        turboUnit.position.set(blockX + 1.05, 0.04, zc);
+        // Ruotiamo l'asse turbina lungo Z (parallelo all'albero motore, come nella vera Skyline R34!)
+        turboUnit.rotation.y = Math.PI / 2;
+
+        // Core centrale CHRA + Albero
+        const chra = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.145, 0.145, 0.28, 24).rotateZ(-Math.PI / 2),
+          mats.rb26Gunmetal
+        );
+        turboUnit.add(chra);
+
+        // Girante compressore (+Z fronte)
+        const compWheel = buildImpellerGroup(true, mats.machinedSteel, mats.goldZinc);
+        compWheel.position.set(0.26, 0, 0);
+        turboUnit.add(compWheel);
+        spinningParts.push({ mesh: compWheel, axis: 'x', ratio: 14.0 });
+
+        // Chiocciola compressore in alluminio
+        const compHousing = new THREE.Group();
+        compHousing.position.set(0.27, 0, 0);
+        const compVolute = new THREE.Mesh(
+          createVoluteGeometry({ shroudRadius: 0.21, rStart: 0.048, rEnd: 0.165, arcDeg: 330, outletLength: 0.34 }),
+          mats.castAluminum
+        );
+        compVolute.castShadow = true;
+        compHousing.add(compVolute);
+
+        // Imbocco aspirazione cavo
+        const snoutGeom = new THREE.LatheGeometry([
+          new THREE.Vector2(0.16, 0.02),
+          new THREE.Vector2(0.215, 0.02),
+          new THREE.Vector2(0.215, 0.25),
+          new THREE.Vector2(0.165, 0.25),
+          new THREE.Vector2(0.16, 0.02)
+        ], 28);
+        snoutGeom.rotateZ(-Math.PI / 2);
+        compHousing.add(new THREE.Mesh(snoutGeom, mats.castAluminum));
+        turboUnit.add(compHousing);
+
+        // Girante turbina di scarico (-Z retro)
+        const turbWheel = buildImpellerGroup(false, mats.turbineInconel, mats.turbineInconel);
+        turbWheel.rotation.y = Math.PI;
+        turbWheel.position.set(-0.26, 0, 0);
+        turboUnit.add(turbWheel);
+        spinningParts.push({ mesh: turbWheel, axis: 'x', ratio: 14.0 });
+
+        // Chiocciola turbina di scarico in ghisa
+        const turbHousing = new THREE.Mesh(
+          createVoluteGeometry({ shroudRadius: 0.20, rStart: 0.048, rEnd: 0.16, arcDeg: 320, outletLength: 0.30 }),
+          mats.exhaustCastIron
+        );
+        turbHousing.position.set(-0.27, 0, 0);
+        turbHousing.rotation.x = Math.PI;
+        turbHousing.castShadow = true;
+        turboUnit.add(turbHousing);
+
+        // Attuatore Wastegate dorato + tirante mobile
+        const canister = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.088, 0.088, 0.12, 20).rotateZ(-Math.PI / 2),
+          mats.goldZinc
+        );
+        canister.position.set(0.18, 0.34, 0.16);
+        turboUnit.add(canister);
+
+        const rodPivot = new THREE.Group();
+        rodPivot.position.set(0.12, 0.34, 0.16);
+        const rod = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.01, 0.01, 0.38, 10).rotateZ(-Math.PI / 2),
+          mats.machinedSteel
+        );
+        rod.position.x = -0.19;
+        rodPivot.add(rod);
+        turboUnit.add(rodPivot);
+        wastegateRods.push(rodPivot);
+
+        // Tubo olio/acqua in rame
+        const oilLine = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.013, 0.013, 0.32, 10),
+          mats.copperPipe
+        );
+        oilLine.position.set(0, 0.24, 0);
+        turboUnit.add(oilLine);
+
+        // Downpipe di scarico verso il posteriore (-Z) + Fiamma di rilascio!
+        const dpCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(-0.42, 0.0, 0.0),
+          new THREE.Vector3(-0.68, -0.15, 0.08),
+          new THREE.Vector3(-1.05, -0.48, 0.14)
+        ]);
+        const downpipe = new THREE.Mesh(
+          new THREE.TubeGeometry(dpCurve, 18, 0.115, 16, false),
+          mats.exhaustCastIron
+        );
+        turboUnit.add(downpipe);
+
+        // Gruppo fiamma multi-strato allineato esattamente all'uscita e alla tangente del downpipe
+        const dpExitPt = dpCurve.getPointAt(1.0);
+        const dpExitDir = dpCurve.getTangentAt(1.0).normalize();
+
+        const flameGroup = new THREE.Group();
+        flameGroup.position.copy(dpExitPt);
+        flameGroup.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dpExitDir);
+        flameGroup.userData.noExport = true;
+
+        // 1. Lingua esterna arancio-blu turbolenta
+        const outerMat = mats.flameMat.clone();
+        outerMat.color.setHex(0xffb74d);
+        const outerFlame = new THREE.Mesh(
+          new THREE.ConeGeometry(0.145, 0.96, 24, 6, true),
+          outerMat
+        );
+        outerFlame.position.y = 0.45;
+        outerFlame.userData.noExport = true;
+        flameGroup.add(outerFlame);
+
+        // 2. Getto intermedio blu elettrico
+        const midMat = mats.flameMat.clone();
+        midMat.color.setHex(0x38bdf8);
+        const midFlame = new THREE.Mesh(
+          new THREE.ConeGeometry(0.095, 0.66, 20, 4, true),
+          midMat
+        );
+        midFlame.position.y = 0.31;
+        midFlame.userData.noExport = true;
+        flameGroup.add(midFlame);
+
+        // 3. Nucleo interno bianco-ciano ad alta temperatura
+        const coreMat = mats.flameMat.clone();
+        coreMat.color.setHex(0xf0f9ff);
+        const coreFlame = new THREE.Mesh(
+          new THREE.ConeGeometry(0.052, 0.34, 16, 2, true),
+          coreMat
+        );
+        coreFlame.position.y = 0.16;
+        coreFlame.userData.noExport = true;
+        flameGroup.add(coreFlame);
+
+        // 4. Scintille incandescenti espulse dallo scarico
+        for (let sp = 0; sp < 10; sp++) {
+          const sparkMat = new THREE.MeshBasicMaterial({
+            color: sp % 2 === 0 ? 0xfbbf24 : 0x7dd3fc,
+            transparent: true,
+            opacity: 0.0,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false
+          });
+          const spark = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.065, 0.014), sparkMat);
+          spark.userData = {
+            noExport: true,
+            progress: Math.random(),
+            speed: 2.2 + Math.random() * 2.4,
+            radialAngle: Math.random() * Math.PI * 2,
+            radialSpread: 0.03 + Math.random() * 0.12
+          };
+          flameGroup.add(spark);
+          flameSparks.push(spark);
+        }
+
+        turboUnit.add(flameGroup);
+        exhaustFlames.push({
+          group: flameGroup,
+          outer: outerFlame,
+          mid: midFlame,
+          core: coreFlame,
+          phaseOffset: cfg.zCenter * 3.1
+        });
+
+        // Sbuffo visivo valvola Blow-Off / Surge ("stutututu") sul lato compressore
+        const bovPuffMat = new THREE.MeshBasicMaterial({
+          color: 0xe0f2fe,
+          transparent: true,
+          opacity: 0.0,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          side: THREE.DoubleSide
+        });
+        const bovPuff = new THREE.Mesh(
+          new THREE.ConeGeometry(0.11, 0.42, 16, 1, true),
+          bovPuffMat
+        );
+        bovPuff.position.set(0.24, 0.36, 0.0);
+        bovPuff.rotation.z = -0.35;
+        bovPuff.userData.noExport = true;
+        turboUnit.add(bovPuff);
+        bovPuffs.push(bovPuff);
+
+        exhaustTurboGroup.add(turboUnit);
+      });
+
+      // Collettore Y-Pipe frontale che unisce l'aria compressa delle due turbine
+      const yPipeCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(blockX + 1.05, 0.25, 0.85),
+        new THREE.Vector3(blockX + 1.12, 0.42, 0.15),
+        new THREE.Vector3(blockX + 1.05, 0.25, -0.32)
+      ]);
+      exhaustTurboGroup.add(new THREE.Mesh(
+        new THREE.TubeGeometry(yPipeCurve, 24, 0.082, 14, false),
+        mats.castAluminum
+      ));
+
+      engineMountPivot.add(exhaustTurboGroup);
+      explodableItems.push({ obj: exhaustTurboGroup, base: new THREE.Vector3(0, 0, 0), offset: new THREE.Vector3(0.75, 0.10, 0) });
+      tagPart(exhaustTurboGroup, 'turbo');
+
+      scene.add(engineRoot);
+    }
+
+    /**
+     * INIZIALIZZAZIONE SCENA THREE.JS
+     */
+    function initScene() {
+      const container = document.getElementById('canvas-container');
+
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x090c12);
+      scene.fog = new THREE.FogExp2(0x090c12, 0.055);
+
+      camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 60);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.18;
+      container.appendChild(renderer.domElement);
+
+      scene.environment = createStudioEnvMap(renderer);
+
+      // Illuminazione da studio / sala prova motori
+      const hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x1e293b, 0.68);
+      scene.add(hemiLight);
+
+      const keyLight = new THREE.DirectionalLight(0xffffff, 1.45);
+      keyLight.position.set(4.8, 6.8, 5.2);
+      keyLight.castShadow = true;
+      keyLight.shadow.mapSize.width = 2048;
+      keyLight.shadow.mapSize.height = 2048;
+      const d = 4.2;
+      keyLight.shadow.camera.left = -d;
+      keyLight.shadow.camera.right = d;
+      keyLight.shadow.camera.top = d;
+      keyLight.shadow.camera.bottom = -d;
+      keyLight.shadow.bias = -0.0005;
+      scene.add(keyLight);
+
+      const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.85);
+      rimLight.position.set(-5.5, 3.8, -4.5);
+      scene.add(rimLight);
+
+      const warmLight = new THREE.PointLight(0xf59e0b, 0.6, 12);
+      warmLight.position.set(1.5, -1.0, 2.5);
+      scene.add(warmLight);
+
+      // Luce dinamica sfiammate dagli scarichi
+      exhaustGlowLight = new THREE.PointLight(0x38bdf8, 0.0, 5.5);
+      exhaustGlowLight.position.set(-0.2, -0.45, -1.35);
+      scene.add(exhaustGlowLight);
+
+      // Griglia banco prova motori
+      const grid = new THREE.GridHelper(18, 36, 0x38bdf8, 0x1e293b);
+      grid.position.y = -0.92;
+      grid.material.opacity = 0.25;
+      grid.material.transparent = true;
+      scene.add(grid);
+
+      const shadowFloor = new THREE.Mesh(
+        new THREE.PlaneGeometry(18, 18),
+        new THREE.ShadowMaterial({ opacity: 0.42 })
+      );
+      shadowFloor.rotation.x = -Math.PI / 2;
+      shadowFloor.position.y = -0.919;
+      shadowFloor.receiveShadow = true;
+      scene.add(shadowFloor);
+
+      const mats = createMaterials();
+      buildFullRB26Engine(mats);
+
+      raycaster = new THREE.Raycaster();
+      pointer = new THREE.Vector2();
+
+      setupControls();
+      updateCamera();
+    }
+
+    function updateCamera() {
+      camState.theta += (camState.thetaGoal - camState.theta) * 0.12;
+      camState.phi += (camState.phiGoal - camState.phi) * 0.12;
+      camState.radius += (camState.radiusGoal - camState.radius) * 0.12;
+      camState.target.lerp(camState.targetGoal, 0.12);
+
+      const sinPhi = Math.sin(camState.phi);
+      camera.position.x = camState.target.x + camState.radius * sinPhi * Math.cos(camState.theta);
+      camera.position.y = camState.target.y + camState.radius * Math.cos(camState.phi);
+      camera.position.z = camState.target.z + camState.radius * sinPhi * Math.sin(camState.theta);
+      camera.lookAt(camState.target);
+    }
+
+    /**
+     * CONFIGURAZIONE CONTROLLI TASTIERA, PEDALI SU SCHERMO E UI
+     */
+    function setupControls() {
+      const container = document.getElementById('canvas-container');
+      let downX = 0, downY = 0;
+
+      // Mouse Orbit
+      container.addEventListener('mousedown', (e) => {
+        camState.isDragging = true;
+        camState.prevX = e.clientX;
+        camState.prevY = e.clientY;
+        downX = e.clientX;
+        downY = e.clientY;
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (!camState.isDragging) return;
+        const dx = e.clientX - camState.prevX;
+        const dy = e.clientY - camState.prevY;
+        camState.prevX = e.clientX;
+        camState.prevY = e.clientY;
+        camState.thetaGoal -= dx * 0.0075;
+        camState.phiGoal = THREE.MathUtils.clamp(camState.phiGoal - dy * 0.0075, 0.18, Math.PI - 0.22);
+      });
+
+      window.addEventListener('mouseup', (e) => {
+        if (camState.isDragging) {
+          camState.isDragging = false;
+          if (Math.hypot(e.clientX - downX, e.clientY - downY) < 5) {
+            inspectPartAt(e.clientX, e.clientY);
+          }
+        }
+      });
+
+      container.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        camState.radiusGoal = THREE.MathUtils.clamp(camState.radiusGoal + e.deltaY * 0.003, 2.2, 10.5);
+      }, { passive: false });
+
+      // Touch Orbit & Pinch
+      container.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) {
+          camState.isDragging = true;
+          camState.prevX = e.touches[0].clientX;
+          camState.prevY = e.touches[0].clientY;
+          downX = e.touches[0].clientX;
+          downY = e.touches[0].clientY;
+        } else if (e.touches.length === 2) {
+          camState.isDragging = false;
+          camState.pinchDist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+        }
+      }, { passive: false });
+
+      container.addEventListener('touchmove', (e) => {
+        e.preventDefault();
+        if (e.touches.length === 1 && camState.isDragging) {
+          const dx = e.touches[0].clientX - camState.prevX;
+          const dy = e.touches[0].clientY - camState.prevY;
+          camState.prevX = e.touches[0].clientX;
+          camState.prevY = e.touches[0].clientY;
+          camState.thetaGoal -= dx * 0.0085;
+          camState.phiGoal = THREE.MathUtils.clamp(camState.phiGoal - dy * 0.0085, 0.18, Math.PI - 0.22);
+        } else if (e.touches.length === 2) {
+          const dist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+          camState.radiusGoal = THREE.MathUtils.clamp(camState.radiusGoal + (camState.pinchDist - dist) * 0.012, 2.2, 10.5);
+          camState.pinchDist = dist;
+        }
+      }, { passive: false });
+
+      container.addEventListener('touchend', (e) => {
+        if (camState.isDragging && e.changedTouches.length === 1) {
+          camState.isDragging = false;
+          const t = e.changedTouches[0];
+          if (Math.hypot(t.clientX - downX, t.clientY - downY) < 8) {
+            inspectPartAt(t.clientX, t.clientY);
+          }
+        }
+      });
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      // CONTROLLI DA TASTIERA (W/Up = Accelera, S/Down = Decelera, Spazio = Colpo di Gas, X = Raggi X)
+      const pedalGasEl = document.getElementById('pedal-gas');
+      const pedalDecelEl = document.getElementById('pedal-decel');
+      const pedalBlipEl = document.getElementById('pedal-blip');
+
+      function setGasActive(active) {
+        if (active && !audio.enabled) toggleAudio(true);
+        keys.gas = active;
+        pedalGasEl.classList.toggle('pedal-active-gas', active);
+      }
+
+      function setDecelActive(active) {
+        if (active && !audio.enabled) toggleAudio(true);
+        keys.decel = active;
+        pedalDecelEl.classList.toggle('pedal-active-brake', active);
+      }
+
+      function triggerRevBlip() {
+        if (!audio.enabled) toggleAudio(true);
+        sim.blipTimer = 0.42;
+        pedalBlipEl.classList.add('pedal-active-gas');
+        setTimeout(() => pedalBlipEl.classList.remove('pedal-active-gas'), 350);
+      }
+
+      window.addEventListener('keydown', (e) => {
+        if (e.target.tagName === 'INPUT') return;
+        const k = e.key.toLowerCase();
+        if (k === 'w' || e.key === 'ArrowUp') {
+          e.preventDefault();
+          setGasActive(true);
+        } else if (k === 's' || e.key === 'ArrowDown') {
+          e.preventDefault();
+          setDecelActive(true);
+        } else if (e.code === 'Space') {
+          e.preventDefault();
+          triggerRevBlip();
+        } else if (k === 'x') {
+          toggleXrayMode();
+        } else if (k === 'm') {
+          toggleAudio();
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        const k = e.key.toLowerCase();
+        if (k === 'w' || e.key === 'ArrowUp') {
+          setGasActive(false);
+        } else if (k === 's' || e.key === 'ArrowDown') {
+          setDecelActive(false);
+        }
+      });
+
+      // Eventi Mouse & Touch sui pedali su schermo
+      ['mousedown', 'touchstart'].forEach((evt) => {
+        pedalGasEl.addEventListener(evt, (e) => { e.preventDefault(); setGasActive(true); });
+        pedalDecelEl.addEventListener(evt, (e) => { e.preventDefault(); setDecelActive(true); });
+        pedalBlipEl.addEventListener(evt, (e) => { e.preventDefault(); triggerRevBlip(); });
+      });
+
+      ['mouseup', 'mouseleave', 'touchend', 'touchcancel'].forEach((evt) => {
+        pedalGasEl.addEventListener(evt, () => setGasActive(false));
+        pedalDecelEl.addEventListener(evt, () => setDecelActive(false));
+      });
+
+      // Viste rapide inquadratura
+      document.querySelectorAll('.view-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const v = btn.dataset.view;
+          if (v === 'iso') {
+            camState.thetaGoal = 0.72;
+            camState.phiGoal = 1.06;
+            camState.radiusGoal = 5.4;
+            camState.targetGoal.set(-0.65, 0.1, 0);
+          } else if (v === 'turbo') {
+            camState.thetaGoal = 0.25;
+            camState.phiGoal = 1.25;
+            camState.radiusGoal = 3.8;
+            camState.targetGoal.set(-0.1, 0.05, 0);
+          } else if (v === 'intake') {
+            camState.thetaGoal = Math.PI - 0.35;
+            camState.phiGoal = 1.22;
+            camState.radiusGoal = 4.0;
+            camState.targetGoal.set(-1.55, 0.35, 0);
+          } else if (v === 'timing') {
+            camState.thetaGoal = Math.PI * 0.5;
+            camState.phiGoal = 1.38;
+            camState.radiusGoal = 3.5;
+            camState.targetGoal.set(-1.05, 0.15, 1.15);
+          } else if (v === 'pistons') {
+            if (!sim.xray) toggleXrayMode();
+            camState.thetaGoal = -0.35;
+            camState.phiGoal = 1.32;
+            camState.radiusGoal = 3.6;
+            camState.targetGoal.set(-1.05, -0.05, 0);
+          } else if (v === 'exhaust') {
+            camState.thetaGoal = -0.65;
+            camState.phiGoal = 1.22;
+            camState.radiusGoal = 4.1;
+            camState.targetGoal.set(-0.35, -0.1, -0.5);
+          }
+        });
+      });
+
+      // Slider Gas Costante (Banco Prova)
+      const cruiseSlider = document.getElementById('cruise-slider');
+      const cruiseVal = document.getElementById('cruise-val');
+      cruiseSlider.addEventListener('input', (e) => {
+        const val = parseInt(e.target.value, 10);
+        sim.cruiseThrottle = val / 100;
+        cruiseVal.textContent = `${val}%`;
+        if (val > 0 && !audio.enabled) toggleAudio(true);
+      });
+
+      // Slider Vista Esplosa
+      const explodeSlider = document.getElementById('explode-slider');
+      const explodeVal = document.getElementById('explode-val');
+      explodeSlider.addEventListener('input', (e) => {
+        const val = parseInt(e.target.value, 10);
+        sim.explode = val / 100;
+        explodeVal.textContent = `${val}%`;
+      });
+
+      // Raggi X
+      function toggleXrayMode() {
+        sim.xray = !sim.xray;
+        xrayMaterials.forEach((m) => {
+          m.opacity = sim.xray ? 0.24 : 1.0;
+          m.depthWrite = !sim.xray;
+        });
+        const btn = document.getElementById('btn-xray');
+        btn.className = sim.xray
+          ? 'py-2 px-2.5 rounded-xl text-xs font-semibold bg-sky-500/20 text-sky-300 border border-sky-400/40 transition flex items-center justify-center gap-1.5'
+          : 'py-2 px-2.5 rounded-xl text-xs font-semibold bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700/80 transition flex items-center justify-center gap-1.5';
+        showToast(sim.xray ? 'Raggi X attivi: pistoni, albero e giranti visibili' : 'Vista solida ripristinata');
+      }
+      document.getElementById('btn-xray').addEventListener('click', toggleXrayMode);
+
+      // Apri/Chiudi Plenum Aspirazione per vedere le 6 farfalle ITB
+      const btnPlenum = document.getElementById('btn-cutaway-plenum');
+      btnPlenum.addEventListener('click', () => {
+        sim.plenumOpen = !sim.plenumOpen;
+        plenumMeshGroup.visible = !sim.plenumOpen;
+        btnPlenum.className = sim.plenumOpen
+          ? 'py-2 px-2.5 rounded-xl text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-400/40 transition flex items-center justify-center gap-1.5'
+          : 'py-2 px-2.5 rounded-xl text-xs font-semibold bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700/80 transition flex items-center justify-center gap-1.5';
+        showToast(sim.plenumOpen ? 'Plenum rimosso: osserva le 6 farfalle ITB aprirsi' : 'Plenum aspirazione montato');
+      });
+
+      document.getElementById('btn-audio-toggle').addEventListener('click', () => toggleAudio());
+
+      document.getElementById('toggle-panel-btn').addEventListener('click', () => {
+        sim.panelOpen = !sim.panelOpen;
+        document.getElementById('controls-panel').style.display = sim.panelOpen ? 'block' : 'none';
+      });
+
+      document.getElementById('reset-selection-btn').addEventListener('click', () => {
+        updateInspector(null);
+      });
+
+      document.getElementById('btn-export-stl').addEventListener('click', exportEngineToSTL);
+    }
+
+    function inspectPartAt(clientX, clientY) {
+      pointer.x = (clientX / window.innerWidth) * 2 - 1;
+      pointer.y = -(clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+
+      const visibleMeshes = interactiveMeshes.filter((m) => {
+        let c = m;
+        while (c) {
+          if (!c.visible) return false;
+          c = c.parent;
+        }
+        return true;
+      });
+
+      const hits = raycaster.intersectObjects(visibleMeshes, false);
+      if (hits.length > 0 && hits[0].object.userData.partKey) {
+        updateInspector(hits[0].object.userData.partKey);
+      }
+    }
+
+    function updateInspector(key) {
+      const tagEl = document.getElementById('part-tag');
+      const titleEl = document.getElementById('part-title');
+      const descEl = document.getElementById('part-desc');
+      const specsEl = document.getElementById('part-specs');
+
+      if (!key || !PART_INFO[key]) {
+        tagEl.textContent = 'Propulsore Completo';
+        titleEl.textContent = 'Motore Nissan RB26DETT';
+        descEl.innerHTML = 'Premi <strong class="text-emerald-400">[W]</strong> per accelerare, <strong class="text-amber-300">[Spazio]</strong> per colpo di gas con flutter BOV, e <strong class="text-rose-400">[S]</strong> per il freno motore.';
+        specsEl.innerHTML = '<span>Cilindrata: 2,568 cc</span><span>Ordine: 1-5-3-6-2-4</span>';
+        return;
+      }
+      const info = PART_INFO[key];
+      tagEl.textContent = info.tag;
+      titleEl.textContent = info.title;
+      descEl.textContent = info.desc;
+      specsEl.innerHTML = info.specs.map((s) => `<span>${s}</span>`).join('');
+    }
+
+    /**
+     * FISICA DINAMICA DEL MOTORE IN ACCELERAZIONE, GAS COSTANTE E DECELERAZIONE
+     */
+    function updateEngineSimulation(dt) {
+      // 1. Calcolo comando acceleratore effettivo
+      if (sim.blipTimer > 0) {
+        sim.blipTimer -= dt;
+      }
+
+      let desiredThrottle = sim.cruiseThrottle;
+      if (keys.gas || sim.blipTimer > 0) {
+        desiredThrottle = 1.0;
+      } else if (keys.decel) {
+        desiredThrottle = 0.0;
+      }
+
+      // Risposta fulminea delle 6 farfalle ITB
+      const throttleRate = desiredThrottle > sim.throttle ? 14.0 : 18.0;
+      sim.throttle += (desiredThrottle - sim.throttle) * Math.min(1, throttleRate * dt);
+
+      // 2. Dinamica RPM (inerzia albero motore, accelerazione, freno motore, limitatore 8200 RPM)
+      const prevRpm = sim.rpm;
+      const idleRpm = 950;
+      const redlineRpm = 8200;
+
+      if (sim.revLimiterCut > 0) {
+        sim.revLimiterCut -= dt;
+        sim.rpm -= 2400 * dt;
+      } else if (sim.throttle > 0.04) {
+        // Accelerazione sotto gas (spinta extra quando entrano in pressione le turbine > 3,500 RPM)
+        const turboBoostMultiplier = 1.0 + Math.max(0, sim.boostBar) * 0.45;
+        const targetRpm = idleRpm + sim.throttle * (redlineRpm - idleRpm);
+        const accelRate = (4600 * sim.throttle * turboBoostMultiplier);
+
+        if (sim.rpm < targetRpm) {
+          sim.rpm = Math.min(targetRpm, sim.rpm + accelRate * dt);
+        } else {
+          // Rilascio parziale verso un regime intermedio
+          sim.rpm = Math.max(targetRpm, sim.rpm - 2200 * dt);
+        }
+
+        // Taglio limitatore a 8,200 RPM
+        if (sim.rpm >= redlineRpm - 20) {
+          sim.revLimiterCut = 0.065;
+          triggerExhaustPop(0.85);
+          sim.flameIntensity = 1.0;
+        }
+      } else {
+        // Decelerazione / Freno motore (più intenso se si preme [S] / [↓])
+        const engineBrakeDrag = keys.decel ? 3600 : 2100;
+        sim.rpm = Math.max(idleRpm, sim.rpm - engineBrakeDrag * dt);
+      }
+
+      // 3. Pressione Sovralimentazione (Depressione in rilascio -> +1.25 bar in accelerazione)
+      const rpmFactor = Math.max(0, (sim.rpm - 1800) / (redlineRpm - 1800));
+      let targetBoost;
+
+      if (sim.throttle < 0.08) {
+        // Farfalle chiuse: forte depressione nel plenum (-0.65 bar)
+        targetBoost = -0.65;
+      } else {
+        // Sotto carico: da -0.20 bar fino a +1.25 bar con twin-turbo in piena pressione
+        targetBoost = -0.35 + sim.throttle * (0.45 + rpmFactor * 1.15);
+      }
+
+      const boostSpeed = targetBoost > sim.boostBar ? 3.8 : 9.5;
+      sim.boostBar += (targetBoost - sim.boostBar) * Math.min(1, boostSpeed * dt);
+
+      // Tracciamento picco giri/boost durante accelerazione per rilevare il rilascio gas
+      if (desiredThrottle > 0.25) {
+        sim.wasAccelerating = true;
+        sim.peakRpmHeld = Math.max(sim.peakRpmHeld, sim.rpm);
+        sim.peakBoostHeld = Math.max(sim.peakBoostHeld, sim.boostBar);
+      } else if (sim.wasAccelerating && desiredThrottle < 0.12) {
+        // Rilascio dell'acceleratore! Se eravamo ad alti regimi o in pressione, parte lo "stutututu"
+        if (sim.peakRpmHeld > 3600 || sim.peakBoostHeld > 0.12) {
+          const surgeIntensity = Math.max(
+            (sim.peakRpmHeld - 3200) / 4800,
+            (sim.peakBoostHeld + 0.1) / 1.25
+          );
+          triggerBlowOffFlutter(surgeIntensity, sim.peakRpmHeld);
+
+          // Sfiammata immediata allo scarico se si rilascia da regimi medio-alti (> 4,500 RPM)
+          if (sim.peakRpmHeld > 4500) {
+            triggerExhaustPop(Math.min(1.0, surgeIntensity * 1.1));
+            sim.flameIntensity = Math.max(sim.flameIntensity, 0.85 + Math.random() * 0.15);
+          }
+        }
+        sim.wasAccelerating = false;
+        sim.peakRpmHeld = sim.rpm;
+        sim.peakBoostHeld = sim.boostBar;
+      }
+
+      if (sim.flutterTimer > 0) {
+        sim.flutterTimer = Math.max(0, sim.flutterTimer - dt);
+      }
+
+      // 4. Scoppiettii in decelerazione (Overrun Crackles & Pops) & Fiamme allo scarico
+      if (sim.throttle < 0.08 && sim.rpm > 2700 && prevRpm > sim.rpm) {
+        sim.popCooldown -= dt;
+        if (sim.popCooldown <= 0) {
+          sim.popCooldown = (keys.decel ? 0.07 : 0.11) + Math.random() * 0.16;
+          const intensity = Math.min(1.0, (sim.rpm - 2500) / 4500);
+          triggerExhaustPop(intensity);
+          sim.flameIntensity = Math.max(sim.flameIntensity, 0.72 + Math.random() * 0.28);
+        }
+      }
+      sim.flameIntensity = Math.max(0, sim.flameIntensity - dt * 5.2);
+
+      // 5. Temperatura gas di scarico EGT (330°C minimo -> 920°C pieno carico)
+      const targetEgt = 330 + ((sim.rpm - 950) / 7250) * 410 + sim.throttle * 180;
+      sim.exhaustTemp += (targetEgt - sim.exhaustTemp) * Math.min(1, 0.85 * dt);
+
+      // 6. Classificazione condizione di guida in tempo reale
+      const dRpm = (sim.rpm - prevRpm) / Math.max(dt, 0.001);
+      if (sim.revLimiterCut > 0 || sim.rpm > 8120) {
+        sim.drivingPhase = 'LIMITATORE';
+      } else if (sim.flutterTimer > 0.12) {
+        sim.drivingPhase = 'STU-TU-TU! (BOV)';
+      } else if (sim.throttle > 0.15 && dRpm > 180) {
+        sim.drivingPhase = 'ACCELERAZIONE';
+      } else if (sim.throttle > 0.12 && Math.abs(dRpm) <= 180) {
+        sim.drivingPhase = 'GAS COSTANTE';
+      } else if (sim.rpm > 1250 && dRpm < -150) {
+        sim.drivingPhase = 'DECELERAZIONE';
+      } else {
+        sim.drivingPhase = 'MINIMO';
+      }
+
+      // 7. Aggiornamento Telemetria UI
+      const rpmInt = Math.round(sim.rpm);
+      const boostStr = `${sim.boostBar >= 0 ? '+' : ''}${sim.boostBar.toFixed(2)} bar`;
+      const egtInt = Math.round(sim.exhaustTemp);
+      const throttlePct = Math.round(sim.throttle * 100);
+
+      document.getElementById('rpm-readout').textContent = `${rpmInt.toLocaleString('en-US')} RPM`;
+      document.getElementById('rpm-mobile-readout').textContent = `${rpmInt.toLocaleString('en-US')} RPM`;
+      document.getElementById('boost-readout').textContent = boostStr;
+      document.getElementById('boost-mobile-readout').textContent = boostStr;
+      document.getElementById('egt-readout').textContent = `${egtInt} °C`;
+      document.getElementById('throttle-pct-readout').textContent = `${throttlePct}%`;
+
+      const barPct = THREE.MathUtils.clamp(((sim.rpm - 950) / (8200 - 950)) * 100, 4, 100);
+      document.getElementById('rpm-bar-fill').style.width = `${barPct}%`;
+
+      const badge = document.getElementById('state-badge');
+      const badgeMobile = document.getElementById('state-badge-mobile');
+      badge.textContent = sim.drivingPhase;
+      badgeMobile.textContent = sim.drivingPhase;
+
+      const phaseColors = {
+        'MINIMO': 'mono text-[11px] font-bold px-2 py-0.5 rounded-md bg-slate-800 text-slate-300 border border-slate-700',
+        'ACCELERAZIONE': 'mono text-[11px] font-bold px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-400/40',
+        'GAS COSTANTE': 'mono text-[11px] font-bold px-2 py-0.5 rounded-md bg-sky-500/20 text-sky-300 border border-sky-400/40',
+        'STU-TU-TU! (BOV)': 'mono text-[11px] font-bold px-2 py-0.5 rounded-md bg-cyan-500/25 text-cyan-200 border border-cyan-300/60 shadow-[0_0_12px_rgba(34,211,238,0.35)]',
+        'DECELERAZIONE': 'mono text-[11px] font-bold px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 border border-amber-400/40',
+        'LIMITATORE': 'mono text-[11px] font-bold px-2 py-0.5 rounded-md bg-rose-500/25 text-rose-300 border border-rose-400/50'
+      };
+      badge.className = phaseColors[sim.drivingPhase] || phaseColors['MINIMO'];
+    }
+
+    /**
+     * AGGIORNAMENTO CINEMATICA MECCANICA, EFFETTI TERMICI E SFIAMMATE 3D
+     */
+    function updateVisualMechanics(dt) {
+      const crankOmega = (sim.rpm / 60) * Math.PI * 2;
+      const visualOmega = Math.min(crankOmega, 140); // Evita aliasing visivo ad altissimi giri
+      sim.crankAngle = (sim.crankAngle + visualOmega * dt) % (Math.PI * 200);
+
+      // 1. Rotazione pulegge, volano e giranti Twin-Turbo
+      const boostFactor = 0.65 + Math.max(0, sim.boostBar + 0.65) * 0.75;
+      spinningParts.forEach((part) => {
+        const speed = part.ratio > 5 ? visualOmega * part.ratio * boostFactor * 0.18 : visualOmega * part.ratio;
+        part.mesh.rotation[part.axis] += speed * dt;
+      });
+
+      // 2. Cinematica biella-manovella dei 6 pistoni RB26DETT
+      const blockX = -1.05;
+      const crankCenterY = -0.36;
+      const crankThrow = 0.11;
+      const conrodLen = 0.28;
+
+      pistonAssemblies.forEach((p) => {
+        const theta = sim.crankAngle + p.phase;
+        const sinT = Math.sin(theta);
+        const cosT = Math.cos(theta);
+        const pinX = blockX + sinT * crankThrow;
+        const pinY = crankCenterY + cosT * crankThrow;
+        const pistonY = pinY + Math.sqrt(Math.max(0.01, conrodLen * conrodLen - Math.pow(sinT * crankThrow, 2)));
+
+        p.piston.position.set(blockX, pistonY, p.zPos);
+        p.conrod.position.set((blockX + pinX) * 0.5, (pistonY + pinY) * 0.5, p.zPos);
+        p.conrod.rotation.z = Math.atan2(pinX - blockX, pistonY - pinY);
+      });
+
+      // 3. Apertura delle 6 farfalle ITB
+      const plateAngle = sim.throttle * (Math.PI * 0.46);
+      throttlePlates.forEach((platePivot) => {
+        platePivot.rotation.z = plateAngle;
+      });
+
+      // 4. Attuatori wastegate quando il boost supera 0.35 bar
+      const wgLift = THREE.MathUtils.clamp((sim.boostBar - 0.35) / 0.90, 0, 1);
+      wastegateRods.forEach((rodPivot) => {
+        rodPivot.position.x = 0.12 - wgLift * 0.045;
+      });
+
+      // 5. Reazione di coppia e micro-vibrazione sui supporti motore
+      const rpmNorm = (sim.rpm - 950) / (8200 - 950);
+      const torqueTilt = -(sim.throttle * 0.045 + Math.max(0, sim.boostBar) * 0.025);
+      engineMountPivot.rotation.z += (torqueTilt - engineMountPivot.rotation.z) * Math.min(1, 10 * dt);
+      const vibAmp = 0.002 + rpmNorm * 0.004;
+      engineMountPivot.position.x = Math.sin(sim.crankAngle * 3.0) * vibAmp;
+      engineMountPivot.position.y = Math.cos(sim.crankAngle * 6.0) * vibAmp * 0.6;
+
+      // 6. Incandescenza termica collettori di scarico e chiocciole turbine
+      const heatGlow = THREE.MathUtils.clamp((sim.exhaustTemp - 520) / 400, 0, 1);
+      thermalMaterials.forEach((mat) => {
+        mat.emissiveIntensity = Math.pow(heatGlow, 1.5) * 1.15;
+      });
+
+      // 7. Fiamme multi-strato di scarico in decelerazione / limitatore
+      sim.flamePulsePhase += dt * 62.0;
+      const fInt = sim.flameIntensity;
+
+      exhaustFlames.forEach((f) => {
+        const p = sim.flamePulsePhase + f.phaseOffset;
+        const flickerA = 0.72 + 0.28 * Math.sin(p * 1.35);
+        const flickerB = 0.78 + 0.22 * Math.cos(p * 2.15);
+        const jitter = 0.85 + Math.random() * 0.30;
+
+        f.group.visible = fInt > 0.01;
+        if (fInt > 0.01) {
+          // Lingua esterna arancio/blu che si allunga e vibra
+          f.outer.material.opacity = Math.min(1.0, fInt * 0.92 * flickerA);
+          const lenOuter = (0.55 + fInt * 0.95) * flickerA * jitter;
+          const radOuter = (0.75 + fInt * 0.55) * flickerB;
+          f.outer.scale.set(radOuter, lenOuter, radOuter);
+          f.outer.rotation.y += dt * 18.0;
+
+          // Getto intermedio blu elettrico
+          f.mid.material.opacity = Math.min(1.0, fInt * 0.98 * flickerB);
+          const lenMid = (0.48 + fInt * 0.85) * flickerB;
+          const radMid = (0.70 + fInt * 0.42) * flickerA;
+          f.mid.scale.set(radMid, lenMid, radMid);
+          f.mid.rotation.y -= dt * 24.0;
+
+          // Nucleo bianco-ciano supersonico alla bocca del downpipe
+          f.core.material.opacity = Math.min(1.0, fInt * 1.0);
+          const lenCore = (0.40 + fInt * 0.72) * jitter;
+          f.core.scale.set(0.8 + fInt * 0.35, lenCore, 0.8 + fInt * 0.35);
+        }
+      });
+
+      // Scintille incandescenti lungo il flusso di scarico
+      flameSparks.forEach((sp) => {
+        const d = sp.userData;
+        if (fInt > 0.08) {
+          d.progress = (d.progress + dt * d.speed) % 1.0;
+          const dist = 0.15 + d.progress * (0.95 + fInt * 0.75);
+          const spread = d.radialSpread * (0.4 + d.progress * 1.4);
+          sp.position.set(
+            Math.cos(d.radialAngle) * spread,
+            dist,
+            Math.sin(d.radialAngle) * spread
+          );
+          sp.material.opacity = fInt * (1.0 - d.progress) * 0.95;
+          sp.scale.setScalar(0.7 + (1.0 - d.progress) * 0.7);
+        } else {
+          sp.material.opacity = 0.0;
+        }
+      });
+
+      // Luce dinamica sul banco prova sincronizzata con la sfiammata
+      if (exhaustGlowLight) {
+        exhaustGlowLight.intensity = fInt * (2.6 + Math.random() * 1.2);
+        exhaustGlowLight.color.setHex(fInt > 0.55 ? 0x38bdf8 : 0xf97316);
+      }
+
+      // Sbuffo d'aria compressa "stutututu" sincronizzato con i battiti del BOV
+      bovPuffs.forEach((puff, idx) => {
+        if (sim.flutterTimer > 0.01) {
+          const pulseWave = Math.max(0, Math.sin((0.68 - sim.flutterTimer) * 95.0 + idx * 0.5));
+          const env = Math.min(1.0, sim.flutterTimer / 0.45);
+          puff.material.opacity = env * pulseWave * 0.65;
+          const sc = 0.65 + (1.0 - pulseWave) * 0.85;
+          puff.scale.set(sc, 0.7 + pulseWave * 0.9, sc);
+        } else {
+          puff.material.opacity = 0.0;
+        }
+      });
+
+      // 8. Vista esplosa fluida
+      explodableItems.forEach((item) => {
+        const target = item.base.clone().addScaledVector(item.offset, sim.explode);
+        item.obj.position.lerp(target, 0.14);
+      });
+    }
+
+    /**
+     * ESPORTAZIONE BINARIA .STL DEL MOTORE COMPLETO
+     */
+    function exportEngineToSTL() {
+      engineRoot.updateMatrixWorld(true);
+      let totalTriangles = 0;
+      const meshes = [];
+
+      engineRoot.traverse((child) => {
+        if (child.isMesh && child.visible && child.geometry && !child.userData.noExport) {
+          let c = child.parent;
+          while (c) {
+            if (!c.visible) return;
+            c = c.parent;
+          }
+          const g = child.geometry;
+          const count = g.index ? g.index.count / 3 : g.attributes.position.count / 3;
+          totalTriangles += Math.floor(count);
+          meshes.push(child);
+        }
+      });
+
+      const buffer = new ArrayBuffer(84 + totalTriangles * 50);
+      const view = new DataView(buffer);
+      const header = 'Nissan Skyline GT-R R34 2002 RB26DETT Full 3D Engine';
+      for (let i = 0; i < header.length; i++) view.setUint8(i, header.charCodeAt(i));
+      view.setUint32(80, totalTriangles, true);
+
+      let offset = 84;
+      const vA = new THREE.Vector3(), vB = new THREE.Vector3(), vC = new THREE.Vector3();
+      const cb = new THREE.Vector3(), ab = new THREE.Vector3();
+
+      meshes.forEach((mesh) => {
+        const g = mesh.geometry;
+        const pos = g.attributes.position;
+        const idx = g.index;
+        const matW = mesh.matrixWorld;
+        const tris = idx ? idx.count / 3 : pos.count / 3;
+
+        for (let i = 0; i < tris; i++) {
+          const i0 = idx ? idx.getX(i * 3) : i * 3;
+          const i1 = idx ? idx.getX(i * 3 + 1) : i * 3 + 1;
+          const i2 = idx ? idx.getX(i * 3 + 2) : i * 3 + 2;
+
+          vA.fromBufferAttribute(pos, i0).applyMatrix4(matW);
+          vB.fromBufferAttribute(pos, i1).applyMatrix4(matW);
+          vC.fromBufferAttribute(pos, i2).applyMatrix4(matW);
+
+          cb.subVectors(vC, vB);
+          ab.subVectors(vA, vB);
+          cb.cross(ab).normalize();
+
+          view.setFloat32(offset, cb.x, true); offset += 4;
+          view.setFloat32(offset, cb.y, true); offset += 4;
+          view.setFloat32(offset, cb.z, true); offset += 4;
+          view.setFloat32(offset, vA.x, true); offset += 4;
+          view.setFloat32(offset, vA.y, true); offset += 4;
+          view.setFloat32(offset, vA.z, true); offset += 4;
+          view.setFloat32(offset, vB.x, true); offset += 4;
+          view.setFloat32(offset, vB.y, true); offset += 4;
+          view.setFloat32(offset, vB.z, true); offset += 4;
+          view.setFloat32(offset, vC.x, true); offset += 4;
+          view.setFloat32(offset, vC.y, true); offset += 4;
+          view.setFloat32(offset, vC.z, true); offset += 4;
+          view.setUint16(offset, 0, true); offset += 2;
+        }
+      });
+
+      const blob = new Blob([buffer], { type: 'application/octet-stream' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'skyline_r34_2002_rb26dett_engine.stl';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      showToast(`Esportato skyline_r34_2002_rb26dett_engine.stl (${totalTriangles.toLocaleString()} triangoli)`);
+    }
+
+    /**
+     * LOOP PRINCIPALE DI RENDERING E SIMULAZIONE
+     */
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+
+      updateEngineSimulation(dt);
+      updateVisualMechanics(dt);
+      updateEngineAudio();
+      updateCamera();
+
+      renderer.render(scene, camera);
+    }
+
+    window.onload = function () {
+      initScene();
+      animate();
+    };
+  </script>
+</body>
+</html>
